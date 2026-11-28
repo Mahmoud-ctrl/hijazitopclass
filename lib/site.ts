@@ -47,6 +47,9 @@ export const site = {
   // Shown in the "Brands we carry" strip on the home page. Edit to match your stock.
   brands: ["ASUS", "Lenovo", "HP", "Dell", "MSI", "Acer", "NVIDIA", "AMD", "Intel", "Samsung", "Logitech", "Kingston"],
 
+  // Google Tag Manager container. Loaded on store pages in production only.
+  gtmId: "GTM-M7T5NFSL",
+
   social: {
     tiktok: "https://www.tiktok.com/@topclasscomputer",
     instagram: "https://www.instagram.com/_top_class7",
