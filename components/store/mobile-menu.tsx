@@ -159,7 +159,7 @@ export function MobileMenu({
           )}
           <div className="flex items-center justify-center gap-2">
             {phone && (
-              <a href={`tel:${phone}`} className="flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-zinc-700 ring-1 ring-zinc-200">
+              <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-zinc-700 ring-1 ring-zinc-200">
                 <Phone className="h-4 w-4" /> {phone}
               </a>
             )}

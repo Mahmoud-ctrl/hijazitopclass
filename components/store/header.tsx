@@ -4,7 +4,7 @@ import Link from "next/link";
 import { categoryTree } from "@/lib/categories";
 import { getCategories, getStorefront } from "@/lib/data";
 import { categoryImage } from "@/lib/images";
-import { site, whatsappLink } from "@/lib/site";
+import { site, whatsappLink, phoneHref } from "@/lib/site";
 import { CartButton } from "./cart-button";
 import { CategoryMenu, type MenuCategory } from "./category-menu";
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from "./icons";
@@ -48,7 +48,7 @@ export async function Header() {
           </p>
           <div className="hidden items-center gap-4 sm:flex">
             {site.phone && (
-              <a href={`tel:${site.phone}`} className="flex items-center gap-1.5 hover:text-brand-400">
+              <a href={phoneHref} className="flex items-center gap-1.5 hover:text-brand-400">
                 <Phone className="h-3.5 w-3.5" /> {site.phone}
               </a>
             )}

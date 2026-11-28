@@ -10,9 +10,11 @@ import {
   Truck,
   Wrench,
 } from "lucide-react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CategoryShowcase } from "@/components/store/home/category-showcase";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Hero } from "@/components/store/home/hero";
 import { HeroSlider } from "@/components/store/home/hero-slider";
 import { Rail, RailItem } from "@/components/store/home/rail";
@@ -23,6 +25,9 @@ import { categoryTree } from "@/lib/categories";
 import { getCategories, getStorefront } from "@/lib/data";
 import { siteImage } from "@/lib/images";
 import { site, whatsappLink } from "@/lib/site";
+import { storeJsonLd } from "@/lib/structured-data";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /** "slider" tries the new image slider; "classic" is the original single-image hero. */
 const HERO_STYLE: "slider" | "classic" = "slider";
@@ -53,6 +58,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={storeJsonLd()} />
       {HERO_STYLE === "slider" ? <HeroSlider /> : <Hero />}
 
       {/* Perks */}

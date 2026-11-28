@@ -30,6 +30,7 @@ export type Product = {
   featured: boolean;
   active: boolean;
   created_at: string;
+  updated_at?: string;
   category?: Pick<Category, "name" | "slug"> | null;
 };
 

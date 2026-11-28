@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ProductGrid } from "@/components/store/product-card";
 import { getProductBySlug, getRelatedProducts } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
 import { site, whatsappLink } from "@/lib/site";
+import { productJsonLd } from "@/lib/structured-data";
 import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
 
@@ -17,6 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
   return {
     title: product.name,
     description: product.description?.slice(0, 160) ?? undefined,
+    alternates: { canonical: `/products/${product.slug}` },
     // Shared product links show the product photo, name and price. Without a
     // photo, the site-wide preview from app/opengraph-image.tsx is used.
     openGraph: product.images[0]
@@ -52,6 +55,7 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[slug]">, "p
 
   return (
     <>
+      <JsonLd data={productJsonLd(product)} />
       <nav className="flex flex-wrap items-center gap-1 text-sm text-zinc-500">
         <Link href="/shop" className="hover:text-zinc-900">Shop</Link>
         {product.category && (

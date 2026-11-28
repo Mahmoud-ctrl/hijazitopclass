@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { VisitUs } from "@/components/store/visit-us";
 
-export const metadata: Metadata = { title: "Contact & location" };
+export const metadata: Metadata = { title: "Contact & location", alternates: { canonical: "/contact" } };
 
 export default function ContactPage() {
   return (

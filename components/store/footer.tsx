@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { categoryTree } from "@/lib/categories";
 import { getCategories } from "@/lib/data";
-import { site, whatsappLink } from "@/lib/site";
+import { site, whatsappLink, phoneHref } from "@/lib/site";
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from "./icons";
 
 export async function Footer() {
@@ -58,7 +58,7 @@ export async function Footer() {
           {site.phone && (
             <li className="flex gap-2.5">
               <Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
-              <a href={`tel:${site.phone}`} className="transition hover:text-brand-400">{site.phone}</a>
+              <a href={phoneHref} className="transition hover:text-brand-400">{site.phone}</a>
             </li>
           )}
           {site.hours.map((h) => (

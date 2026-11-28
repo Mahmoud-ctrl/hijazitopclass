@@ -138,6 +138,22 @@ export async function getRelatedProducts(product: Pick<Product, "id" | "category
   return withAllImages(data);
 }
 
+/** Every visible product and category, for sitemap.xml and llms.txt. */
+export async function getCatalogIndex(): Promise<{ products: Product[]; categories: Category[] }> {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+
+  const supabase = publicClient();
+  if (!supabase) return { products: [], categories: [] };
+  const [{ data, error }, categories] = await Promise.all([
+    supabase.from("products").select(PRODUCT_FIELDS).eq("active", true).order("created_at", { ascending: false }).limit(1000),
+    getCategories(),
+  ]);
+  if (error) console.error("getCatalogIndex", error.message);
+  return { products: withAllImages(data), categories };
+}
+
 /** Everything the home page needs, in one cached read. */
 export async function getStorefront(): Promise<{
   featured: Product[];

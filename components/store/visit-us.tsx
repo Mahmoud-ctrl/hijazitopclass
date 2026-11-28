@@ -1,5 +1,5 @@
 import { Clock, ExternalLink, MapPin, Phone } from "lucide-react";
-import { mapEmbedUrl, site, whatsappLink } from "@/lib/site";
+import { mapEmbedUrl, site, whatsappLink, phoneHref } from "@/lib/site";
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from "./icons";
 
 export function VisitUs() {
@@ -17,7 +17,7 @@ export function VisitUs() {
           {site.phone && (
             <li className="flex gap-3">
               <Phone className="h-5 w-5 shrink-0 text-brand-500" />
-              <a href={`tel:${site.phone}`} className="hover:underline">{site.phone}</a>
+              <a href={phoneHref} className="hover:underline">{site.phone}</a>
             </li>
           )}
           <li className="flex gap-3">

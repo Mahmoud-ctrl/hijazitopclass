@@ -3,14 +3,10 @@
  * Fill in the TODO values; everything else reads from here.
  */
 /**
- * The live address, used for link previews (WhatsApp, Facebook...). Set
- * NEXT_PUBLIC_SITE_URL to your domain, e.g. https://topclass.example. On Vercel
- * the production URL is picked up automatically.
+ * The live address, used for link previews, the sitemap, robots.txt and
+ * llms.txt. NEXT_PUBLIC_SITE_URL overrides it (e.g. for a staging copy).
  */
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`) ||
-  "http://localhost:3000";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://topclasshijazi.com";
 
 export const site = {
   url: siteUrl.replace(/\/$/, ""),
@@ -26,9 +22,10 @@ export const site = {
   locale: "en-US",
   timeZone: "Asia/Beirut",
 
-  // TODO: put the real numbers here. WhatsApp must be digits only with country code, e.g. "96170123456".
-  phone: "",
-  whatsapp: "",
+  // Phone as shown on the site. WhatsApp is digits only with the country code (961 = Lebanon).
+  phone: "+961 76 409 822",
+  whatsapp: "96176409822",
+  // No email yet; leave empty and it stays hidden everywhere.
   email: "",
 
   // TODO: confirm the address and hours.
@@ -37,6 +34,9 @@ export const site = {
     { days: "Monday – Saturday", time: "9:00 AM – 8:00 PM" },
     { days: "Sunday", time: "Closed" },
   ],
+  // The same hours for Google (24h clock). Keep in sync with `hours` above.
+  openingHours: [{ days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "09:00", closes: "20:00" }],
+  country: "LB",
 
   map: {
     url: "https://maps.app.goo.gl/U3pohj7ivEm6fkCm6",
@@ -54,6 +54,14 @@ export const site = {
 } as const;
 
 export const mapEmbedUrl = `https://maps.google.com/maps?q=${site.map.lat},${site.map.lng}&z=16&output=embed`;
+
+/** Full URL for a path on this site, e.g. absoluteUrl("/shop") or an image path. */
+export function absoluteUrl(path: string) {
+  return /^https?:\/\//.test(path) ? path : `${site.url}${path.startsWith("/") ? "" : "/"}${path}`;
+}
+
+/** tel: link for the phone number (spaces removed so every phone dials it). */
+export const phoneHref = `tel:${site.phone.replace(/[^\d+]/g, "")}`;
 
 export function whatsappLink(text?: string) {
   if (!site.whatsapp) return null;
