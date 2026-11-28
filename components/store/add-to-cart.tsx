@@ -37,9 +37,9 @@ export function AddToCart({ product, quantity = 1, compact }: Props) {
         onClick={add}
         disabled={soldOut}
         aria-label={soldOut ? "Out of stock" : `Add ${product.name} to cart`}
-        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand-400 text-ink-950 transition hover:scale-105 hover:bg-ink-950 hover:text-brand-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400"
+        className="ml-auto flex h-9 w-9 shrink-0 cursor-pointer sm:h-11 sm:w-11 items-center justify-center rounded-full bg-brand-400 text-ink-950 transition hover:scale-105 hover:bg-ink-950 hover:text-brand-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400"
       >
-        {added ? <Check className="h-4 w-4" /> : <Plus className="h-5 w-5" strokeWidth={2.5} />}
+        {added ? <Check className="h-4 w-4" /> : <Plus className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={2.5} />}
       </button>
     );
   }

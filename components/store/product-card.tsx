@@ -27,23 +27,23 @@ export function ProductCard({ product, priority }: { product: Product; priority?
           )}
         </div>
         {soldOut && (
-          <span className="absolute inset-x-2.5 bottom-2.5 rounded-full bg-white/90 py-1.5 text-center text-xs font-bold text-zinc-700 backdrop-blur">
+          <span className="absolute inset-x-2.5 bottom-2.5 rounded-full bg-white py-1.5 text-center text-xs font-bold text-zinc-700">
             Out of stock
           </span>
         )}
       </Link>
 
-      <div className="flex flex-1 flex-col px-2.5 pb-2 pt-3.5">
+      <div className="flex flex-1 flex-col px-2 pb-2 pt-3.5 sm:px-2.5">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">
           {[product.category?.name, product.brand].filter(Boolean).join(" · ") || "Top Class"}
         </p>
         <Link href={`/products/${product.slug}`} className="mt-1.5 line-clamp-2 min-h-[2lh] text-[15px] font-bold leading-snug text-zinc-900 hover:underline">
           {product.name}
         </Link>
-        <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-          <div className="leading-tight">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-1.5 gap-y-2 pt-4 sm:gap-x-2">
+          <div className="min-w-0 leading-tight">
             {off > 0 && <p className="text-xs font-semibold text-zinc-400 line-through">{formatPrice(product.compare_at_price)}</p>}
-            <p className="font-display text-lg font-bold tabular-nums tracking-tight">{formatPrice(product.price)}</p>
+            <p className="whitespace-nowrap font-display text-[15px] font-bold tabular-nums tracking-tight sm:text-lg">{formatPrice(product.price)}</p>
           </div>
           <AddToCart product={product} compact />
         </div>

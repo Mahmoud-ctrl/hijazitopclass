@@ -18,16 +18,18 @@ export function ProductImage({
   if (src) {
     // Bundled stock photos (/images/...) are full-bleed; uploaded shots are cut-outs on white.
     const photo = src.startsWith("/images/");
-    return (
+    const img = (
       <Image
         src={src}
         alt={alt}
         fill
         sizes={sizes}
         priority={priority}
-        className={photo ? "object-cover" : "object-contain p-5 mix-blend-multiply"}
+        // Blending is costly on phones, so there the cut-out sits on a white tile instead.
+        className={photo ? "object-cover" : "object-contain p-5 lg:mix-blend-multiply"}
       />
     );
+    return photo ? img : <div className="absolute inset-0 bg-white lg:bg-transparent">{img}</div>;
   }
   return (
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#ffffff,#ececea_70%)]">

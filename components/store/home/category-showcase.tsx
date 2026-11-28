@@ -63,7 +63,7 @@ function CategoryCard({ category: c, count, big }: { category: CategoryNode; cou
       <Link href={`/shop?category=${c.slug}`} className="absolute inset-0 z-0" aria-label={`Shop ${c.name}`} />
 
       <span
-        className={`pointer-events-none absolute flex items-center justify-center rounded-full bg-white/15 backdrop-blur transition group-hover:bg-brand-400 group-hover:text-ink-950 ${
+        className={`pointer-events-none absolute flex items-center justify-center rounded-full bg-ink-950/50 transition group-hover:bg-brand-400 lg:bg-white/15 lg:backdrop-blur lg:group-hover:bg-brand-400 group-hover:text-ink-950 ${
           big ? "right-5 top-5 h-11 w-11" : "right-3 top-3 h-9 w-9"
         }`}
       >
@@ -82,7 +82,7 @@ function CategoryCard({ category: c, count, big }: { category: CategoryNode; cou
             <Link
               key={k.id}
               href={`/shop?category=${k.slug}`}
-              className="flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-xs font-bold backdrop-blur transition hover:bg-brand-400 hover:text-ink-950"
+              className="flex items-center gap-1.5 rounded-full bg-ink-950/50 px-3.5 py-2 text-xs font-bold ring-1 ring-white/15 transition lg:bg-white/10 lg:ring-0 lg:backdrop-blur lg:hover:bg-brand-400 hover:bg-brand-400 hover:text-ink-950"
             >
               <CategoryIcon slug={k.slug} className="h-3.5 w-3.5" /> {k.name}
             </Link>

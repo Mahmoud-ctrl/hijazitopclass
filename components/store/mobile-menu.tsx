@@ -52,7 +52,7 @@ export function MobileMenu({
 
   const drawer = (
     <div className={`fixed inset-0 z-[60] lg:hidden ${open ? "" : "pointer-events-none"}`} inert={!open}>
-      <div onClick={close} className={`absolute inset-0 bg-ink-950/60 backdrop-blur-sm transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} />
+      <div onClick={close} className={`absolute inset-0 bg-ink-950/60 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} />
       <nav
         aria-label="Main menu"
         // Links inside navigate, so close the drawer.

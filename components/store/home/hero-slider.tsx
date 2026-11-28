@@ -97,7 +97,7 @@ export function HeroSlider() {
             <Cpu className="absolute -right-6 -top-6 -z-20 h-48 w-48 text-white/5" strokeWidth={1} />
           )}
           <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-950 via-ink-950/60 to-ink-950/10" aria-hidden />
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink-950/50 lg:bg-white/15 lg:backdrop-blur">
             <Wrench className="h-5 w-5 text-brand-400" />
           </span>
           <div className="mt-auto">

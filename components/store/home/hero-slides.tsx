@@ -34,7 +34,16 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const touchX = useRef<number | null>(null);
   const count = slides.length;
 
-  const go = useCallback((i: number) => setIndex(((i % count) + count) % count), [count]);
+  // Only the current and next slide's photos are loaded; the rest load as the slider reaches them.
+  const [loaded, setLoaded] = useState(() => new Set([0, 1 % Math.max(count, 1)]));
+  const go = useCallback(
+    (i: number) => {
+      const next = ((i % count) + count) % count;
+      setIndex(next);
+      setLoaded((prev) => (prev.has(next) && prev.has((next + 1) % count) ? prev : new Set([...prev, next, (next + 1) % count])));
+    },
+    [count],
+  );
 
   // Auto-advance. Restarts whenever the slide changes, so a manual pick gets a full turn.
   useEffect(() => {
@@ -80,7 +89,7 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
           aria-hidden={i !== index}
           className={`absolute inset-0 -z-20 transition-opacity duration-1000 ease-out ${i === index ? "opacity-100" : "opacity-0"}`}
         >
-          {s.image ? (
+          {s.image && loaded.has(i) ? (
             <Image
               src={s.image}
               alt={s.imageAlt}
@@ -88,16 +97,16 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
               priority={i === 0}
               sizes="(min-width: 1024px) 66vw, 100vw"
               className={`object-cover object-[70%_center] transition-transform duration-[7000ms] ease-out ${
-                i === index && !reduced ? "scale-110" : "scale-100"
+                i === index && !reduced ? "lg:scale-110" : "scale-100"
               }`}
             />
-          ) : (
+          ) : s.image ? null : (
             <div className="bg-dots absolute inset-0" />
           )}
         </div>
       ))}
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-950 via-ink-950/70 to-ink-950/10 lg:bg-gradient-to-r lg:from-ink-950 lg:via-ink-950/75 lg:to-transparent" aria-hidden />
-      <div className="absolute -left-24 -top-24 -z-10 h-80 w-80 rounded-full bg-brand-400/25 blur-3xl" aria-hidden />
+      <div className="absolute -left-24 -top-24 -z-10 hidden h-80 w-80 rounded-full bg-brand-400/25 blur-3xl lg:block" aria-hidden />
 
       <p
         aria-hidden
@@ -112,7 +121,7 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
           (s, i) =>
             i === index && (
               <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`}>
-                <p className="animate-rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-200 backdrop-blur">
+                <p className="animate-rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-ink-950/40 px-3 py-1.5 text-xs font-semibold text-zinc-200 lg:bg-white/5 lg:backdrop-blur">
                   <span className="h-1.5 w-1.5 rounded-full bg-brand-400" /> {s.eyebrow}
                 </p>
                 {i === 0 ? (
@@ -203,7 +212,7 @@ function ArrowButton({ label, onClick, children }: { label: string; onClick: () 
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 backdrop-blur transition hover:bg-white hover:text-ink-950"
+      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-ink-950/40 transition hover:bg-white lg:bg-white/5 lg:backdrop-blur lg:hover:bg-white hover:text-ink-950"
     >
       {children}
     </button>

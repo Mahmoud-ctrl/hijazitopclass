@@ -63,7 +63,7 @@ export async function Header() {
       </div>
 
       {/* Main bar */}
-      <div className="border-b border-zinc-200/80 bg-white/90 backdrop-blur-md">
+      <div className="border-b border-zinc-200/80 bg-white lg:bg-white/90 lg:backdrop-blur-md">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-4 px-4 sm:gap-8 sm:px-6">
           <Link href="/" className="shrink-0" aria-label={`${site.fullName} home`}>
             <Image src="/brand/logo.png" alt={site.fullName} width={150} height={62} priority className="h-11 w-auto sm:h-12" />
