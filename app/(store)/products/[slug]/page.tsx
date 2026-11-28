@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { ProductGrid } from "@/components/store/product-card";
 import { getProductBySlug, getRelatedProducts } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
-import { whatsappLink } from "@/lib/site";
+import { site, whatsappLink } from "@/lib/site";
 import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
 
@@ -17,7 +17,17 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
   return {
     title: product.name,
     description: product.description?.slice(0, 160) ?? undefined,
-    openGraph: product.images[0] ? { images: [product.images[0]] } : undefined,
+    // Shared product links show the product photo, name and price. Without a
+    // photo, the site-wide preview from app/opengraph-image.tsx is used.
+    openGraph: product.images[0]
+      ? {
+          type: "website",
+          siteName: site.fullName,
+          title: `${product.name} · ${formatPrice(product.price)}`,
+          description: product.description?.slice(0, 160) ?? site.description,
+          images: [{ url: product.images[0], alt: product.name }],
+        }
+      : undefined,
   };
 }
 

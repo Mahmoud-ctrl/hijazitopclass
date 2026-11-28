@@ -2,7 +2,18 @@
  * Store details shown across the site.
  * Fill in the TODO values; everything else reads from here.
  */
+/**
+ * The live address, used for link previews (WhatsApp, Facebook...). Set
+ * NEXT_PUBLIC_SITE_URL to your domain, e.g. https://topclass.example. On Vercel
+ * the production URL is picked up automatically.
+ */
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`) ||
+  "http://localhost:3000";
+
 export const site = {
+  url: siteUrl.replace(/\/$/, ""),
   name: "Top Class",
   fullName: "Top Class Computer & Electronics",
   owner: "Hijazi",
