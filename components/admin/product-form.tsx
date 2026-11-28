@@ -1,0 +1,242 @@
+"use client";
+import { ImagePlus, Loader2, Star, X } from "lucide-react";
+import Image from "next/image";
+import { startTransition, useActionState, useRef, useState } from "react";
+import { saveProduct, type FormState } from "@/app/admin/actions";
+import { categoryTree } from "@/lib/categories";
+import { browserClient } from "@/lib/supabase/browser";
+import type { Category, Product } from "@/lib/types";
+import { Card } from "./ui";
+
+const BUCKET = "product-images";
+const MAX_IMAGES = 10;
+const MAX_BYTES = 5 * 1024 * 1024;
+
+export function ProductForm({ product, categories }: { product?: Product; categories: Category[] }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(saveProduct, null);
+  const [images, setImages] = useState<string[]>(product?.images ?? []);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [categoryId, setCategoryId] = useState(product?.category_id ?? "");
+  const [typedBrand, setTypedBrand] = useState(product?.brand ?? "");
+
+  // A subcategory of a "subcategories are brands" category (Laptops -> HP) sets the brand.
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const brandFor = (id: string) => {
+    const cat = byId.get(id);
+    const parent = cat?.parent_id ? byId.get(cat.parent_id) : undefined;
+    return parent?.children_are_brands ? cat!.name : null;
+  };
+  const lockedBrand = brandFor(categoryId);
+  const lockedPath = lockedBrand ? `${byId.get(byId.get(categoryId)!.parent_id!)!.name} › ${lockedBrand}` : "";
+
+  async function upload(files: FileList | null) {
+    if (!files?.length) return;
+    setUploadError(null);
+    setUploading(true);
+    const supabase = browserClient();
+    const added: string[] = [];
+    for (const file of Array.from(files).slice(0, MAX_IMAGES - images.length)) {
+      if (!file.type.startsWith("image/")) continue;
+      if (file.size > MAX_BYTES) {
+        setUploadError(`${file.name} is larger than 5 MB.`);
+        continue;
+      }
+      const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      const path = `products/${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from(BUCKET).upload(path, file, { cacheControl: "31536000", contentType: file.type });
+      if (error) {
+        setUploadError(error.message);
+        continue;
+      }
+      added.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+    }
+    setImages((prev) => [...prev, ...added]);
+    setUploading(false);
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
+  const specsText = (product?.specs ?? []).map((s) => `${s.label}: ${s.value}`).join("\n");
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}
+      className="grid gap-6 lg:grid-cols-3"
+    >
+      {product && <input type="hidden" name="id" value={product.id} />}
+      <input type="hidden" name="images" value={JSON.stringify(images)} />
+
+      <div className="space-y-6 lg:col-span-2">
+        <Card className="space-y-4 p-5">
+          <Field label="Product name" required>
+            <input
+              name="name"
+              required
+              defaultValue={product?.name}
+              className="input"
+              placeholder="e.g. ASUS TUF Gaming F15 i7 RTX 4060"
+            />
+          </Field>
+          <Field
+            label="Brand"
+            hint={lockedBrand ? `Set by the category ${lockedPath}. Pick another category to change it.` : undefined}
+          >
+            <input
+              name="brand"
+              value={lockedBrand ?? typedBrand}
+              onChange={(e) => setTypedBrand(e.target.value)}
+              readOnly={Boolean(lockedBrand)}
+              className={`input ${lockedBrand ? "cursor-not-allowed bg-zinc-50 font-semibold" : ""}`}
+              placeholder="ASUS, Lenovo, NVIDIA…"
+            />
+          </Field>
+          <Field label="Description">
+            <textarea name="description" rows={5} defaultValue={product?.description ?? ""} className="input" />
+          </Field>
+          <Field label="Specifications" hint="One per line, as Label: Value (e.g. RAM: 16GB DDR5)">
+            <textarea
+              name="specs"
+              rows={6}
+              defaultValue={specsText}
+              className="input font-mono text-xs"
+              placeholder={"CPU: Intel Core i7-13620H\nGPU: NVIDIA RTX 4060 8GB\nRAM: 16GB DDR5\nStorage: 512GB NVMe SSD\nDisplay: 15.6\" FHD 144Hz"}
+            />
+          </Field>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">Photos</h2>
+            <span className="text-xs text-zinc-500">The first photo is the cover. Max 5 MB each.</span>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
+            {images.map((src, i) => (
+              <div key={src} className="group relative aspect-square overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+                <Image src={src} alt="" fill sizes="150px" className="object-contain p-1" />
+                {i === 0 && <span className="absolute left-1 top-1 rounded bg-ink-900 px-1.5 py-0.5 text-[10px] font-semibold text-white">Cover</span>}
+                <div className="absolute inset-x-1 bottom-1 flex justify-end gap-1 opacity-0 transition group-hover:opacity-100">
+                  {i > 0 && (
+                    <button
+                      type="button"
+                      title="Make cover"
+                      onClick={() => setImages((prev) => [src, ...prev.filter((x) => x !== src)])}
+                      className="rounded-md bg-white p-1 shadow hover:bg-brand-100"
+                    >
+                      <Star className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    title="Remove"
+                    onClick={() => setImages((prev) => prev.filter((x) => x !== src))}
+                    className="rounded-md bg-white p-1 text-red-600 shadow hover:bg-red-50"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {images.length < MAX_IMAGES && (
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={uploading}
+                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-zinc-300 text-xs font-medium text-zinc-500 transition hover:border-brand-400 hover:text-zinc-800"
+              >
+                {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
+                {uploading ? "Uploading…" : "Add photos"}
+              </button>
+            )}
+          </div>
+          <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => upload(e.target.files)} />
+          {uploadError && <p className="mt-3 text-sm text-red-600">{uploadError}</p>}
+        </Card>
+      </div>
+
+      <div className="space-y-6">
+        <Card className="space-y-4 p-5">
+          <h2 className="font-semibold">Pricing &amp; stock</h2>
+          <Field label="Price" required>
+            <input name="price" type="number" step="0.01" min="0" required defaultValue={product?.price} className="input" />
+          </Field>
+          <Field
+            label="Original price (before discount)"
+            hint="Optional. Fill in only when it's on sale, e.g. Price 619 and Original price 700 shows $700 crossed out and −12%. Leave empty for no discount."
+          >
+            <input name="compare_at_price" type="number" step="0.01" min="0" defaultValue={product?.compare_at_price ?? ""} className="input" />
+          </Field>
+          <Field label="Quantity in stock" required>
+            <input name="stock" type="number" min="0" step="1" required defaultValue={product?.stock ?? 1} className="input" />
+          </Field>
+        </Card>
+
+        <Card className="space-y-4 p-5">
+          <h2 className="font-semibold">Organize</h2>
+          <Field label="Category">
+            <select name="category_id" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="input">
+              <option value="">No category</option>
+              {categoryTree(categories).map((c) =>
+                c.children.length > 0 ? (
+                  <optgroup key={c.id} label={c.children_are_brands ? `${c.name} by brand` : c.name}>
+                    <option value={c.id}>{c.children_are_brands ? `${c.name} (other brand)` : `${c.name} (general)`}</option>
+                    {c.children.map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {c.name} › {k.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ),
+              )}
+            </select>
+          </Field>
+          <Field label="Condition">
+            <select name="condition" defaultValue={product?.condition ?? "new"} className="input">
+              <option value="new">New</option>
+              <option value="refurbished">Refurbished</option>
+              <option value="used">Used</option>
+            </select>
+          </Field>
+          <Checkbox name="active" label="Visible in store" defaultChecked={product?.active ?? true} />
+          <Checkbox name="featured" label="Featured on home page" defaultChecked={product?.featured ?? false} />
+        </Card>
+
+        {state?.error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
+        <button type="submit" disabled={pending || uploading} className="btn-primary w-full py-3">
+          {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {product ? "Save changes" : "Create product"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Field({ label, hint, required, children }: { label: string; hint?: string; required?: boolean; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="text-sm font-medium text-zinc-700">
+        {label}
+        {required && <span className="text-red-500"> *</span>}
+      </span>
+      <div className="mt-1">{children}</div>
+      {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
+    </label>
+  );
+}
+
+function Checkbox({ name, label, defaultChecked }: { name: string; label: string; defaultChecked: boolean }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 text-sm">
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-4 w-4 rounded accent-brand-500" />
+      {label}
+    </label>
+  );
+}
