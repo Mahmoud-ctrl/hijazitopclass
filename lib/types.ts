@@ -24,6 +24,8 @@ export type Product = {
   price: number;
   compare_at_price: number | null;
   stock: number;
+  /** false = stock isn't counted for this product; it's always available. Missing before migration 005. */
+  track_stock?: boolean;
   condition: "new" | "used" | "refurbished";
   specs: Spec[];
   images: string[];

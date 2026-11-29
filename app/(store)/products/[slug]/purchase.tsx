@@ -4,14 +4,15 @@ import { useState } from "react";
 import { AddToCart } from "@/components/store/add-to-cart";
 import { WhatsAppIcon } from "@/components/store/icons";
 import type { Product } from "@/lib/types";
+import { isInStock, maxQuantity } from "@/lib/stock";
 
 export function Purchase({ product, askLink }: { product: Product; askLink: string | null }) {
   const [qty, setQty] = useState(1);
-  const max = Math.max(1, product.stock);
+  const max = Math.max(1, maxQuantity(product));
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {product.stock > 0 && (
+      {isInStock(product) && (
         <div className="flex h-12 items-center rounded-lg border border-zinc-300 bg-white">
           <button type="button" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="flex h-full w-11 items-center justify-center text-zinc-600 hover:text-zinc-900">
             <Minus className="h-4 w-4" />

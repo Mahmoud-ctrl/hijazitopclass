@@ -17,7 +17,7 @@ export default async function DashboardPage() {
     supabase.from("orders").select("status, total"),
     supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(6),
     supabase.from("products").select("id", { count: "exact", head: true }).eq("active", true),
-    supabase.from("products").select("id, name, stock").eq("active", true).lte("stock", LOW_STOCK).order("stock").limit(8),
+    supabase.from("products").select("id, name, stock").eq("active", true).eq("track_stock", true).lte("stock", LOW_STOCK).order("stock").limit(8),
   ]);
 
   const all = (orders.data ?? []) as Pick<Order, "status" | "total">[];

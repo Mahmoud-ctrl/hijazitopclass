@@ -3,10 +3,11 @@ import { discount, formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { AddToCart } from "./add-to-cart";
 import { ProductImage } from "./product-image";
+import { isInStock } from "@/lib/stock";
 
 export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
   const off = discount(product);
-  const soldOut = product.stock < 1;
+  const soldOut = !isInStock(product);
 
   return (
     <article className="group relative flex flex-col rounded-[1.75rem] bg-white p-2 text-zinc-900 ring-1 ring-zinc-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgb(0_0_0/0.25)] hover:ring-zinc-300">

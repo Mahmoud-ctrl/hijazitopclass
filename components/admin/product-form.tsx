@@ -4,6 +4,7 @@ import Image from "next/image";
 import { startTransition, useActionState, useRef, useState } from "react";
 import { saveProduct, type FormState } from "@/app/admin/actions";
 import { categoryTree } from "@/lib/categories";
+import { compressImage } from "@/lib/compress-image";
 import { browserClient } from "@/lib/supabase/browser";
 import type { Category, Product } from "@/lib/types";
 import { Card } from "./ui";
@@ -20,6 +21,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
   const fileInput = useRef<HTMLInputElement>(null);
   const [categoryId, setCategoryId] = useState(product?.category_id ?? "");
   const [typedBrand, setTypedBrand] = useState(product?.brand ?? "");
+  const [trackStock, setTrackStock] = useState(product?.track_stock ?? true);
 
   // A subcategory of a "subcategories are brands" category (Laptops -> HP) sets the brand.
   const byId = new Map(categories.map((c) => [c.id, c]));
@@ -37,10 +39,12 @@ export function ProductForm({ product, categories }: { product?: Product; catego
     setUploading(true);
     const supabase = browserClient();
     const added: string[] = [];
-    for (const file of Array.from(files).slice(0, MAX_IMAGES - images.length)) {
-      if (!file.type.startsWith("image/")) continue;
+    for (const picked of Array.from(files).slice(0, MAX_IMAGES - images.length)) {
+      if (!picked.type.startsWith("image/")) continue;
+      // Shrunk and turned into WebP first, so big phone photos fit under the limit.
+      const file = await compressImage(picked);
       if (file.size > MAX_BYTES) {
-        setUploadError(`${file.name} is larger than 5 MB.`);
+        setUploadError(`${picked.name} is still larger than 5 MB after shrinking it.`);
         continue;
       }
       const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
@@ -112,7 +116,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
         <Card className="p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Photos</h2>
-            <span className="text-xs text-zinc-500">The first photo is the cover. Max 5 MB each.</span>
+            <span className="text-xs text-zinc-500">The first photo is the cover. Photos are shrunk and saved as WebP automatically.</span>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
             {images.map((src, i) => (
@@ -170,9 +174,28 @@ export function ProductForm({ product, categories }: { product?: Product; catego
           >
             <input name="compare_at_price" type="number" step="0.01" min="0" defaultValue={product?.compare_at_price ?? ""} className="input" />
           </Field>
-          <Field label="Quantity in stock" required>
-            <input name="stock" type="number" min="0" step="1" required defaultValue={product?.stock ?? 1} className="input" />
-          </Field>
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="track_stock"
+              checked={trackStock}
+              onChange={(e) => setTrackStock(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded accent-brand-500"
+            />
+            <span>
+              <span className="font-medium text-zinc-700">Track quantity in stock</span>
+              <span className="mt-0.5 block text-xs text-zinc-500">
+                {trackStock
+                  ? "Orders take from the quantity, and it shows out of stock at 0."
+                  : "No quantity needed. It always shows in stock and can always be ordered."}
+              </span>
+            </span>
+          </label>
+          {trackStock && (
+            <Field label="Quantity in stock" required>
+              <input name="stock" type="number" min="0" step="1" required defaultValue={product?.stock ?? 1} className="input" />
+            </Field>
+          )}
         </Card>
 
         <Card className="space-y-4 p-5">

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteCategory, moveCategory, saveCategory } from "@/app/admin/actions";
 import { CategoryIcon } from "@/components/store/icons";
+import { compressImage } from "@/lib/compress-image";
 import { browserClient } from "@/lib/supabase/browser";
 
 const BUCKET = "product-images";
@@ -297,12 +298,17 @@ function CategoryForm({
   const fileInput = useRef<HTMLInputElement>(null);
   const preview = photo ?? c?.defaultImage ?? null;
 
-  const upload = async (file: File | undefined) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return setError("Pick an image file (JPG, PNG or WebP).");
-    if (file.size > MAX_BYTES) return setError("That photo is larger than 5 MB.");
+  const upload = async (picked: File | undefined) => {
+    if (!picked) return;
+    if (!picked.type.startsWith("image/")) return setError("Pick an image file (JPG, PNG or WebP).");
     setError(null);
     setUploading(true);
+    // Shrunk and turned into WebP first, so big phone photos fit under the limit.
+    const file = await compressImage(picked);
+    if (file.size > MAX_BYTES) {
+      setUploading(false);
+      return setError("That photo is still larger than 5 MB after shrinking it.");
+    }
     const supabase = browserClient();
     const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     const path = `categories/${crypto.randomUUID()}.${ext}`;
@@ -411,7 +417,7 @@ function CategoryForm({
                 {uploading ? "Uploading…" : preview ? "Upload a new photo" : "Upload a photo"}
               </button>
               <p className="mt-0.5 text-xs text-zinc-500">
-                {photo ? "Your photo" : preview ? "Using the standard photo" : "No photo yet, the category icon is shown"} · JPG, PNG or WebP, up to 5 MB.
+                {photo ? "Your photo" : preview ? "Using the standard photo" : "No photo yet, the category icon is shown"} · JPG, PNG or WebP, shrunk and saved as WebP automatically.
                 Wide photos look best.
               </p>
               {photo && (

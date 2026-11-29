@@ -3,16 +3,17 @@ import { Check, Plus, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { cart } from "@/lib/cart";
 import type { Product } from "@/lib/types";
+import { isInStock, maxQuantity } from "@/lib/stock";
 
 type Props = {
-  product: Pick<Product, "id" | "slug" | "name" | "price" | "images" | "stock">;
+  product: Pick<Product, "id" | "slug" | "name" | "price" | "images" | "stock" | "track_stock">;
   quantity?: number;
   compact?: boolean;
 };
 
 export function AddToCart({ product, quantity = 1, compact }: Props) {
   const [added, setAdded] = useState(false);
-  const soldOut = product.stock < 1;
+  const soldOut = !isInStock(product);
 
   function add() {
     cart.add(
@@ -22,7 +23,7 @@ export function AddToCart({ product, quantity = 1, compact }: Props) {
         name: product.name,
         price: Number(product.price),
         image: product.images?.[0] ?? null,
-        stock: product.stock,
+        stock: maxQuantity(product),
       },
       quantity,
     );

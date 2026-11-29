@@ -2,6 +2,7 @@ import { categoryTree } from "@/lib/categories";
 import { getCatalogIndex } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
 import { absoluteUrl, site, whatsappLink } from "@/lib/site";
+import { isInStock } from "@/lib/stock";
 
 /**
  * /llms.txt: a plain-text guide to the shop for AI assistants (ChatGPT, Claude,
@@ -58,7 +59,7 @@ export async function GET() {
         [p.brand, p.category?.name].filter(Boolean).join(", "),
         `${formatPrice(p.price)}${was}`,
         p.condition !== "new" ? p.condition : null,
-        p.stock > 0 ? "in stock" : "out of stock",
+        isInStock(p) ? "in stock" : "out of stock",
       ]
         .filter(Boolean)
         .join(" · ");

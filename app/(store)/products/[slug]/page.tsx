@@ -11,6 +11,7 @@ import { site, whatsappLink } from "@/lib/site";
 import { productJsonLd } from "@/lib/structured-data";
 import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
+import { isInStock, tracksStock } from "@/lib/stock";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -85,8 +86,8 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[slug]">, "p
             )}
           </div>
 
-          <p className={`mt-3 text-sm font-medium ${product.stock > 0 ? "text-green-700" : "text-red-600"}`}>
-            {product.stock > 5 ? "In stock" : product.stock > 0 ? `Only ${product.stock} left` : "Out of stock"}
+          <p className={`mt-3 text-sm font-medium ${isInStock(product) ? "text-green-700" : "text-red-600"}`}>
+            {!tracksStock(product) || product.stock > 5 ? "In stock" : product.stock > 0 ? `Only ${product.stock} left` : "Out of stock"}
           </p>
 
           <div className="mt-6">

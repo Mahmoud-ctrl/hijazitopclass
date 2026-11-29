@@ -1,5 +1,6 @@
 import type { Product } from "./types";
 import { absoluteUrl, site } from "./site";
+import { isInStock } from "./stock";
 
 /**
  * schema.org data (JSON-LD) so Google and AI assistants understand the shop and
@@ -85,7 +86,7 @@ export function productJsonLd(p: Product) {
           url,
           price: Number(p.price).toFixed(2),
           priceCurrency: site.currency,
-          availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          availability: isInStock(p) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
           itemCondition: CONDITION[p.condition],
           seller: { "@id": storeId },
           acceptedPaymentMethod: "https://schema.org/Cash",

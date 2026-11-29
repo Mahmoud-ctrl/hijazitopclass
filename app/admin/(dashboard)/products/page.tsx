@@ -8,6 +8,7 @@ import { Card, EmptyState, PageHeader } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
+import { tracksStock } from "@/lib/stock";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -75,9 +76,13 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                     </td>
                     <td className="px-5 py-3 text-zinc-600">{p.category?.name ?? "—"}</td>
                     <td className="whitespace-nowrap px-5 py-3 text-right font-medium">{formatPrice(p.price)}</td>
-                    <td className={`px-5 py-3 text-right font-medium ${p.stock === 0 ? "text-red-600" : p.stock <= 3 ? "text-amber-600" : ""}`}>
-                      {p.stock}
-                    </td>
+                    {tracksStock(p) ? (
+                      <td className={`px-5 py-3 text-right font-medium ${p.stock === 0 ? "text-red-600" : p.stock <= 3 ? "text-amber-600" : ""}`}>
+                        {p.stock}
+                      </td>
+                    ) : (
+                      <td className="px-5 py-3 text-right text-xs text-zinc-400" title="Stock isn't counted for this product">Not tracked</td>
+                    )}
                     <td className="px-5 py-3 text-center">
                       <ToggleButton id={p.id} field="featured" value={p.featured} label={p.featured ? "Unfeature" : "Feature"}>
                         <Star className={`h-4 w-4 ${p.featured ? "fill-brand-400 text-brand-500" : "text-zinc-300"}`} />

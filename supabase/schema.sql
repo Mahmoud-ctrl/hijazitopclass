@@ -68,6 +68,7 @@ create table if not exists public.products (
   price numeric(12, 2) not null check (price >= 0),
   compare_at_price numeric(12, 2) check (compare_at_price is null or compare_at_price >= 0),
   stock int not null default 0 check (stock >= 0),
+  track_stock boolean not null default true,  -- false: stock isn't counted, always available
   condition text not null default 'new' check (condition in ('new', 'used', 'refurbished')),
   specs jsonb not null default '[]'::jsonb,   -- [{ "label": "CPU", "value": "Intel i7-13700H" }, ...]
   images text[] not null default '{}',         -- public Storage URLs
@@ -189,11 +190,12 @@ begin
       raise exception 'A product in your cart is no longer available';
     end if;
 
-    if v_product.stock < v_qty then
-      raise exception 'Only % left in stock for "%"', v_product.stock, v_product.name;
+    if v_product.track_stock then
+      if v_product.stock < v_qty then
+        raise exception 'Only % left in stock for "%"', v_product.stock, v_product.name;
+      end if;
+      update public.products set stock = stock - v_qty where id = v_product.id;
     end if;
-
-    update public.products set stock = stock - v_qty where id = v_product.id;
 
     insert into public.order_items (order_id, product_id, product_name, unit_price, quantity)
     values (v_order_id, v_product.id, v_product.name, v_product.price, v_qty);
@@ -241,11 +243,11 @@ begin
   if p_status = 'cancelled' then
     update public.products p set stock = p.stock + oi.quantity
     from public.order_items oi
-    where oi.order_id = p_order_id and oi.product_id = p.id;
+    where oi.order_id = p_order_id and oi.product_id = p.id and p.track_stock;
   elsif v_old = 'cancelled' then
     update public.products p set stock = greatest(0, p.stock - oi.quantity)
     from public.order_items oi
-    where oi.order_id = p_order_id and oi.product_id = p.id;
+    where oi.order_id = p_order_id and oi.product_id = p.id and p.track_stock;
   end if;
 
   update public.orders set status = p_status where id = p_order_id;

@@ -64,18 +64,38 @@ export async function signOut() {
 
 // ---------------------------------------------------------------- products
 
-function parseSpecs(raw: string): Spec[] {
-  return raw
-    .split("\n")
-    .map((line) => {
-      const i = line.indexOf(":");
-      if (i === -1) return null;
-      const label = line.slice(0, i).trim();
-      const value = line.slice(i + 1).trim();
-      return label && value ? { label, value } : null;
-    })
-    .filter((s): s is Spec => s !== null)
-    .slice(0, 40);
+const MAX_SPECS = 40;
+// "RAM: 16GB", "RAM：16GB", "RAM<tab>16GB" (pasted from a spec table) or "RAM - 16GB".
+const SPEC_SEPARATORS = [/[:：]/, /\t/, /\s[-–—]\s/];
+
+function parseSpecLine(line: string): Spec | null {
+  for (const sep of SPEC_SEPARATORS) {
+    const m = sep.exec(line);
+    if (!m) continue;
+    const label = line.slice(0, m.index).trim();
+    const value = line.slice(m.index + m[0].length).trim();
+    if (label && value) return { label, value };
+  }
+  return null;
+}
+
+// Every non-empty line must become a spec: a line we can't read is reported, never dropped.
+function parseSpecs(raw: string): { specs: Spec[]; error?: string } {
+  const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
+  const specs: Spec[] = [];
+  const bad: string[] = [];
+  for (const line of lines) {
+    const spec = parseSpecLine(line);
+    if (spec) specs.push(spec);
+    else bad.push(line);
+  }
+  if (bad.length)
+    return {
+      specs,
+      error: `These specification lines need a label and a value, like "RAM: 16GB DDR5": ${bad.map((l) => `"${l}"`).join(", ")}`,
+    };
+  if (specs.length > MAX_SPECS) return { specs, error: `Up to ${MAX_SPECS} specifications per product (you have ${specs.length}).` };
+  return { specs };
 }
 
 function parseImages(raw: string): string[] {
@@ -94,7 +114,9 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   const price = Number(text(fd, "price"));
   const compareRaw = text(fd, "compare_at_price");
   const compare = compareRaw ? Number(compareRaw) : null;
-  const stock = Math.floor(Number(text(fd, "stock") || 0));
+  const trackStock = fd.get("track_stock") === "on";
+  // Not counted: the quantity box is hidden, so stock stays 0 and nothing is entered.
+  const stock = trackStock ? Math.floor(Number(text(fd, "stock") || 0)) : 0;
   const condition = text(fd, "condition");
   const categoryId = text(fd, "category_id");
 
@@ -104,6 +126,8 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   if (compare !== null && compare <= price)
     return { error: "The original price should be higher than the price, or leave it empty if there's no discount." };
   if (!Number.isFinite(stock) || stock < 0) return { error: "Stock can't be negative." };
+  const specs = parseSpecs(text(fd, "specs"));
+  if (specs.error) return { error: specs.error };
 
   const product = {
     name,
@@ -113,8 +137,9 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
     price,
     compare_at_price: compare,
     stock,
+    track_stock: trackStock,
     condition: ["new", "used", "refurbished"].includes(condition) ? condition : "new",
-    specs: parseSpecs(text(fd, "specs")),
+    specs: specs.specs,
     images: parseImages(text(fd, "images")),
     featured: fd.get("featured") === "on",
     active: fd.get("active") === "on",

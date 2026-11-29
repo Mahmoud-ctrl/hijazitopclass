@@ -4,6 +4,7 @@ import { discount } from "./format";
 import { siteImage } from "./images";
 import { publicClient } from "./supabase/public";
 import type { Category, Product } from "./types";
+import { isInStock } from "./stock";
 
 /**
  * Public catalog reads. They use the cookie-free anon client so they can be
@@ -80,7 +81,7 @@ export async function getProducts(opts: {
     .eq("active", true);
 
   if (opts.categoryIds?.length) query = query.in("category_id", opts.categoryIds);
-  if (opts.inStock) query = query.gt("stock", 0);
+  if (opts.inStock) query = query.or("track_stock.eq.false,stock.gt.0");
 
   const q = opts.q ? cleanSearch(opts.q) : "";
   if (q) query = query.or(`name.ilike.*${q}*,brand.ilike.*${q}*,description.ilike.*${q}*`);
@@ -184,7 +185,7 @@ export async function getStorefront(): Promise<{
   const categoryCounts: Record<string, number> = {};
   for (const p of all) if (p.category_id) categoryCounts[p.category_id] = (categoryCounts[p.category_id] ?? 0) + 1;
 
-  const inStock = all.filter((p) => p.stock > 0);
+  const inStock = all.filter(isInStock);
   const deals = inStock
     .filter((p) => p.compare_at_price && Number(p.compare_at_price) > Number(p.price))
     .sort((a, b) => discount(b) - discount(a))

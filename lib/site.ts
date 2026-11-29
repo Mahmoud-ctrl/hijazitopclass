@@ -23,8 +23,8 @@ export const site = {
   timeZone: "Asia/Beirut",
 
   // Phone as shown on the site. WhatsApp is digits only with the country code (961 = Lebanon).
-  phone: "+961 76 409 822",
-  whatsapp: "96176409822",
+  phone: "+961 70 643 459",
+  whatsapp: "96170643459",
   // No email yet; leave empty and it stays hidden everywhere.
   email: "",
 
