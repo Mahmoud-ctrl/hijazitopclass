@@ -5,7 +5,9 @@ import { requireAdmin } from "@/lib/admin";
 import { slugify } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server";
-import { ORDER_STATUSES, type OrderStatus, type Spec } from "@/lib/types";
+import { friendlyDbError } from "@/lib/errors";
+import { MAX_SPEC_ROWS, parseSpecs } from "@/lib/specs";
+import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
 
 export type FormState = { error?: string; ok?: string } | null;
 
@@ -64,40 +66,6 @@ export async function signOut() {
 
 // ---------------------------------------------------------------- products
 
-const MAX_SPECS = 40;
-// "RAM: 16GB", "RAM：16GB", "RAM<tab>16GB" (pasted from a spec table) or "RAM - 16GB".
-const SPEC_SEPARATORS = [/[:：]/, /\t/, /\s[-–—]\s/];
-
-function parseSpecLine(line: string): Spec | null {
-  for (const sep of SPEC_SEPARATORS) {
-    const m = sep.exec(line);
-    if (!m) continue;
-    const label = line.slice(0, m.index).trim();
-    const value = line.slice(m.index + m[0].length).trim();
-    if (label && value) return { label, value };
-  }
-  return null;
-}
-
-// Every non-empty line must become a spec: a line we can't read is reported, never dropped.
-function parseSpecs(raw: string): { specs: Spec[]; error?: string } {
-  const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
-  const specs: Spec[] = [];
-  const bad: string[] = [];
-  for (const line of lines) {
-    const spec = parseSpecLine(line);
-    if (spec) specs.push(spec);
-    else bad.push(line);
-  }
-  if (bad.length)
-    return {
-      specs,
-      error: `These specification lines need a label and a value, like "RAM: 16GB DDR5": ${bad.map((l) => `"${l}"`).join(", ")}`,
-    };
-  if (specs.length > MAX_SPECS) return { specs, error: `Up to ${MAX_SPECS} specifications per product (you have ${specs.length}).` };
-  return { specs };
-}
-
 function parseImages(raw: string): string[] {
   try {
     const list = JSON.parse(raw);
@@ -127,7 +95,8 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
     return { error: "The original price should be higher than the price, or leave it empty if there's no discount." };
   if (!Number.isFinite(stock) || stock < 0) return { error: "Stock can't be negative." };
   const specs = parseSpecs(text(fd, "specs"));
-  if (specs.error) return { error: specs.error };
+  if (specs.length > MAX_SPEC_ROWS)
+    return { error: `That's ${specs.length} specification rows; the limit is ${MAX_SPEC_ROWS}. Group related lines under a heading, or remove some.` };
 
   const product = {
     name,
@@ -139,7 +108,7 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
     stock,
     track_stock: trackStock,
     condition: ["new", "used", "refurbished"].includes(condition) ? condition : "new",
-    specs: specs.specs,
+    specs,
     images: parseImages(text(fd, "images")),
     featured: fd.get("featured") === "on",
     active: fd.get("active") === "on",
@@ -154,7 +123,7 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   let { error } = id ? await supabase.from("products").update(product).eq("id", id) : await insert();
   // Someone saved the same name at the same moment: pick the next free link and try once more.
   if (!id && error?.code === "23505") ({ error } = await insert());
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyDbError(error, "the product", "saveProduct") };
 
   updateTag("catalog");
   redirect("/admin/products");
@@ -233,13 +202,7 @@ export async function saveCategory(_prev: FormState, fd: FormData): Promise<Form
     supabase.from("categories").insert({ ...category, slug: await uniqueSlug(supabase, "categories", name, "category") });
   let { error } = id ? await supabase.from("categories").update(category).eq("id", id) : await insert();
   if (!id && error?.code === "23505") ({ error } = await insert());
-  if (error) {
-    if (/parent_id/.test(error.message)) return { error: "Run supabase/002-computer-parts.sql in Supabase first." };
-    if (/image_url/.test(error.message)) return { error: "To save category photos, run supabase/003-category-images.sql in Supabase first." };
-    if (/children_are_brands/.test(error.message))
-      return { error: "To use brand subcategories, run supabase/004-brand-subcategories.sql in Supabase first." };
-    return { error: error.message };
-  }
+  if (error) return { error: friendlyDbError(error, "the category", "saveCategory") };
 
   updateTag("catalog");
   refresh();

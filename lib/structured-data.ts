@@ -78,8 +78,8 @@ export function productJsonLd(p: Product) {
         ...(p.images.length ? { image: p.images.map(absoluteUrl) } : {}),
         ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
         ...(p.category ? { category: p.category.name } : {}),
-        ...(p.specs.length
-          ? { additionalProperty: p.specs.map((s) => ({ "@type": "PropertyValue", name: s.label, value: s.value })) }
+        ...(p.specs.some((s) => s.label && s.value)
+          ? { additionalProperty: p.specs.filter((s) => s.label && s.value).map((s) => ({ "@type": "PropertyValue", name: s.label, value: s.value })) }
           : {}),
         offers: {
           "@type": "Offer",

@@ -47,7 +47,8 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
 
   if (error) {
     // Messages raised inside place_order are meant for customers; hide anything else.
-    const friendly = /cart|stock|available|required|quantity|items/i.test(error.message);
+    // P0001 is a message place_order raises on purpose ("Only 2 left in stock..."); real database errors stay hidden.
+    const friendly = error.code === "P0001";
     console.error("placeOrder", error.message);
     return { status: "error", message: friendly ? error.message : "We couldn't place your order. Please try again." };
   }

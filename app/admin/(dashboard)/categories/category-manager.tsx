@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteCategory, moveCategory, saveCategory } from "@/app/admin/actions";
 import { CategoryIcon } from "@/components/store/icons";
 import { compressImage } from "@/lib/compress-image";
+import { friendlyUploadError } from "@/lib/errors";
 import { browserClient } from "@/lib/supabase/browser";
 
 const BUCKET = "product-images";
@@ -315,7 +316,7 @@ function CategoryForm({
     const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { cacheControl: "31536000", contentType: file.type });
     setUploading(false);
     if (fileInput.current) fileInput.current.value = "";
-    if (upErr) return setError(upErr.message);
+    if (upErr) return setError(friendlyUploadError(upErr, picked.name));
     setPhoto(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
     setPhotoChanged(true);
   };

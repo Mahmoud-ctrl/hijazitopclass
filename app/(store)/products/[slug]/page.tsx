@@ -12,6 +12,7 @@ import { productJsonLd } from "@/lib/structured-data";
 import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
 import { isInStock, tracksStock } from "@/lib/stock";
+import { SpecsTable } from "@/components/store/specs-table";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -110,14 +111,7 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[slug]">, "p
           {product.specs?.length > 0 && (
             <div className="mt-8">
               <h2 className="font-display text-lg font-semibold">Specifications</h2>
-              <dl className="mt-3 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white text-sm">
-                {product.specs.map((s, i) => (
-                  <div key={i} className="grid grid-cols-3 gap-4 px-4 py-2.5">
-                    <dt className="font-medium text-zinc-500">{s.label}</dt>
-                    <dd className="col-span-2 text-zinc-900">{s.value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <SpecsTable specs={product.specs} className="mt-3" />
             </div>
           )}
         </div>

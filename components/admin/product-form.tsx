@@ -5,6 +5,9 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { saveProduct, type FormState } from "@/app/admin/actions";
 import { categoryTree } from "@/lib/categories";
 import { compressImage } from "@/lib/compress-image";
+import { friendlyUploadError } from "@/lib/errors";
+import { formatSpecs, MAX_SPEC_ROWS, parseSpecs } from "@/lib/specs";
+import { SpecsTable } from "@/components/store/specs-table";
 import { browserClient } from "@/lib/supabase/browser";
 import type { Category, Product } from "@/lib/types";
 import { Card } from "./ui";
@@ -51,7 +54,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
       const path = `products/${crypto.randomUUID()}.${ext}`;
       const { error } = await supabase.storage.from(BUCKET).upload(path, file, { cacheControl: "31536000", contentType: file.type });
       if (error) {
-        setUploadError(error.message);
+        setUploadError(friendlyUploadError(error, picked.name));
         continue;
       }
       added.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
@@ -61,7 +64,9 @@ export function ProductForm({ product, categories }: { product?: Product; catego
     if (fileInput.current) fileInput.current.value = "";
   }
 
-  const specsText = (product?.specs ?? []).map((s) => `${s.label}: ${s.value}`).join("\n");
+  const specsText = formatSpecs(product?.specs ?? []);
+  const [specsDraft, setSpecsDraft] = useState(specsText);
+  const previewSpecs = parseSpecs(specsDraft);
 
   return (
     <form
@@ -102,15 +107,27 @@ export function ProductForm({ product, categories }: { product?: Product; catego
           <Field label="Description">
             <textarea name="description" rows={5} defaultValue={product?.description ?? ""} className="input" />
           </Field>
-          <Field label="Specifications" hint="One per line, as Label: Value (e.g. RAM: 16GB DDR5)">
+          <Field label="Specifications" hint="One per line as Label: Value (RAM: 16GB DDR5). You can also paste a whole spec sheet: a heading like WIRELESS FEATURES or Interface: groups the lines under it.">
             <textarea
               name="specs"
-              rows={6}
+              rows={10}
               defaultValue={specsText}
+              onChange={(e) => setSpecsDraft(e.target.value)}
               className="input font-mono text-xs"
               placeholder={"CPU: Intel Core i7-13620H\nGPU: NVIDIA RTX 4060 8GB\nRAM: 16GB DDR5\nStorage: 512GB NVMe SSD\nDisplay: 15.6\" FHD 144Hz"}
             />
           </Field>
+          {previewSpecs.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-zinc-500">
+                Preview: how it will look on the product page
+                {previewSpecs.length > MAX_SPEC_ROWS && (
+                  <span className="text-red-600"> · {previewSpecs.length} rows, the limit is {MAX_SPEC_ROWS}</span>
+                )}
+              </p>
+              <SpecsTable specs={previewSpecs} className="mt-1.5 max-h-96 overflow-y-auto" />
+            </div>
+          )}
         </Card>
 
         <Card className="p-5">
