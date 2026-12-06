@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /** Query params that make /shop or /shop/<category> a filtered view (see app/(store)/shop/shop-state.ts). */
-const SHOP_FILTER_PARAMS = ["category", "q", "sort", "min", "max", "brand", "cond", "sale", "stock"];
+const SHOP_FILTER_PARAMS = ["category", "q", "sort", "min", "max", "brand", "cond", "sale", "stock", "page"];
 
 const nextConfig: NextConfig = {
   // Old category links (/shop?category=x) moved to static pages (/shop/x). The

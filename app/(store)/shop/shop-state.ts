@@ -14,6 +14,9 @@ export const SORTS: ProductSort[] = ["newest", "price-asc", "price-desc", "name"
 
 export const CONDITIONS: Record<Product["condition"], string> = { new: "New", refurbished: "Refurbished", used: "Used" };
 
+/** Products per page: divides evenly into the 2, 3 and 4 column grids. */
+export const PAGE_SIZE = 24;
+
 export const PRICE_BANDS: { label: string; min?: number; max?: number }[] = [
   { label: "Under $100", max: 100 },
   { label: "$100 – $500", min: 100, max: 500 },
@@ -139,7 +142,15 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
     stock: inStock ? "1" : undefined,
   };
   const path = category ? categoryPath(category) : "/shop";
+  // `page` isn't in `state`, so every filter, sort or category change goes back to page 1.
   const href = (patch: Patch) => withQuery(path, { ...state, ...patch });
+
+  const pageCount = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
+  const pageParam = Number(params.get("page"));
+  // Past the last page (e.g. filters left fewer results) shows the last one.
+  const page = Number.isInteger(pageParam) && pageParam > 1 ? Math.min(pageParam, pageCount) : 1;
+  const pageProducts = products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageHref = (n: number) => href({ page: n > 1 ? String(n) : undefined });
   // Brands differ between categories, so switching category drops the brand filter.
   const catHref = (slug: string | undefined) => withQuery(slug ? categoryPath(slug) : "/shop", { ...state, brand: undefined });
   const toggle = (values: string[], value: string) =>
@@ -185,6 +196,10 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
     bands,
     active,
     clearAll,
+    page,
+    pageCount,
+    pageProducts,
+    pageHref,
     href,
     catHref,
     toggle,

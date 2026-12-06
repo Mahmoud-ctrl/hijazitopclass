@@ -1,5 +1,5 @@
 "use client";
-import { Check, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
@@ -8,7 +8,7 @@ import { ProductGrid } from "@/components/store/product-card";
 import { categoryPath } from "@/lib/categories";
 import type { Category, Product } from "@/lib/types";
 import { FiltersToggle } from "./filters-toggle";
-import { CONDITIONS, MULTI_VALUE_PARAMS, normalizeList, shopState } from "./shop-state";
+import { CONDITIONS, MULTI_VALUE_PARAMS, normalizeList, PAGE_SIZE, shopState } from "./shop-state";
 import { SortSelect } from "./sort-select";
 
 /** `category` is the slug of a /shop/<category> page; undefined on /shop. */
@@ -230,7 +230,20 @@ export function ShopView({ products: all, categories, category, search }: Catalo
 
         <div className="mt-6">
           {products.length > 0 ? (
-            <ProductGrid products={products} />
+            <>
+              <ProductGrid products={m.pageProducts} />
+              {m.pageCount > 1 && (
+                <Pagination
+                  page={m.page}
+                  pageCount={m.pageCount}
+                  total={products.length}
+                  onPage={(n) => {
+                    go(m.pageHref(n));
+                    window.scrollTo({ top: 0 });
+                  }}
+                />
+              )}
+            </>
           ) : (
             <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center">
               <p className="font-semibold">No products found</p>
@@ -254,6 +267,74 @@ export function ShopView({ products: all, categories, category, search }: Catalo
         </div>
       </section>
     </div>
+  );
+}
+
+/** Page numbers to show: the first, the last and two either side of the current page. */
+function pageList(page: number, pageCount: number): (number | "gap")[] {
+  const shown = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pageCount])]
+    .filter((n) => n >= 1 && n <= pageCount)
+    .sort((a, b) => a - b);
+  return shown.flatMap((n, i) => (i > 0 && n - shown[i - 1] > 1 ? ["gap" as const, n] : [n]));
+}
+
+/**
+ * Buttons rather than links, like the filters: pages change in the browser
+ * (no request), and crawlers aren't handed a URL per page.
+ */
+function Pagination({
+  page,
+  pageCount,
+  total,
+  onPage,
+}: {
+  page: number;
+  pageCount: number;
+  total: number;
+  onPage: (page: number) => void;
+}) {
+  const step = "flex h-10 cursor-pointer items-center gap-1 rounded-full px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
+  const idle = "bg-white text-zinc-700 ring-1 ring-zinc-200 hover:ring-zinc-400";
+  const first = (page - 1) * PAGE_SIZE + 1;
+
+  return (
+    <nav aria-label="Pages" className="mt-10 flex flex-col items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        <button type="button" onClick={() => onPage(page - 1)} disabled={page === 1} className={`${step} ${idle} disabled:hover:ring-zinc-200`}>
+          <ChevronLeft className="h-4 w-4" />
+          <span className="hidden sm:inline">Previous</span>
+          <span className="sr-only sm:hidden">Previous page</span>
+        </button>
+        {pageList(page, pageCount).map((n, i) =>
+          n === "gap" ? (
+            <span key={`gap-${i}`} aria-hidden className="px-1 text-sm text-zinc-400">
+              …
+            </span>
+          ) : (
+            <button
+              type="button"
+              key={n}
+              onClick={() => onPage(n)}
+              aria-label={`Page ${n}`}
+              aria-current={n === page ? "page" : undefined}
+              className={`h-10 min-w-10 cursor-pointer rounded-full px-3 text-sm font-bold tabular-nums transition ${
+                n === page ? "bg-ink-950 text-white" : idle
+              }`}
+            >
+              {n}
+            </button>
+          ),
+        )}
+        <button type="button" onClick={() => onPage(page + 1)} disabled={page === pageCount} className={`${step} ${idle} disabled:hover:ring-zinc-200`}>
+          <span className="hidden sm:inline">Next</span>
+          <span className="sr-only sm:hidden">Next page</span>
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+      <p className="text-sm text-zinc-500">
+        Showing {first}–{Math.min(page * PAGE_SIZE, total)} of {total}
+      </p>
+    </nav>
   );
 }
 
