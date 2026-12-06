@@ -155,6 +155,20 @@ export async function getCatalogIndex(): Promise<{ products: Product[]; categori
   return { products: withAllImages(data), categories };
 }
 
+/**
+ * The whole catalog for /shop, which filters and sorts it in the browser. It
+ * reuses getCatalogIndex's cached query (one read for every filter combination)
+ * and drops what product cards never show, to keep the page small.
+ */
+export async function getShopCatalog(): Promise<{ products: Product[]; categories: Category[] }> {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+
+  const { products, categories } = await getCatalogIndex();
+  return { products: products.map((p) => ({ ...p, specs: [], images: p.images.slice(0, 1) })), categories };
+}
+
 /** Everything the home page needs, in one cached read. */
 export async function getStorefront(): Promise<{
   featured: Product[];
