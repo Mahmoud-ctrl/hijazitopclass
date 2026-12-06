@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { CategoryNode } from "@/lib/categories";
+import { categoryPath, type CategoryNode } from "@/lib/categories";
 import { categoryImage } from "@/lib/images";
 import { CategoryIcon } from "../icons";
 
@@ -60,7 +60,7 @@ function CategoryCard({ category: c, count, big }: { category: CategoryNode; cou
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-ink-950 via-ink-950/45 to-ink-950/5" aria-hidden />
 
       {/* The whole card links to the category; subcategory chips sit above this link. */}
-      <Link href={`/shop?category=${c.slug}`} className="absolute inset-0 z-0" aria-label={`Shop ${c.name}`} />
+      <Link href={categoryPath(c.slug)} className="absolute inset-0 z-0" aria-label={`Shop ${c.name}`} />
 
       <span
         className={`pointer-events-none absolute flex items-center justify-center rounded-full bg-ink-950/50 transition group-hover:bg-brand-400 lg:bg-white/15 lg:backdrop-blur lg:group-hover:bg-brand-400 group-hover:text-ink-950 ${
@@ -81,7 +81,7 @@ function CategoryCard({ category: c, count, big }: { category: CategoryNode; cou
           {c.children.map((k) => (
             <Link
               key={k.id}
-              href={`/shop?category=${k.slug}`}
+              href={categoryPath(k.slug)}
               className="flex items-center gap-1.5 rounded-full bg-ink-950/50 px-3.5 py-2 text-xs font-bold ring-1 ring-white/15 transition lg:bg-white/10 lg:ring-0 lg:backdrop-blur lg:hover:bg-brand-400 hover:bg-brand-400 hover:text-ink-950"
             >
               <CategoryIcon slug={k.slug} className="h-3.5 w-3.5" /> {k.name}

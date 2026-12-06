@@ -5,10 +5,10 @@ import { siteImage } from "@/lib/images";
 import { whatsappLink } from "@/lib/site";
 
 const QUICK = [
-  { href: "/shop?category=laptops", label: "Laptops" },
-  { href: "/shop?category=desktop-pcs", label: "Gaming PCs" },
-  { href: "/shop?category=computer-parts", label: "PC parts" },
-  { href: "/shop?category=monitors", label: "Monitors" },
+  { href: "/shop/laptops", label: "Laptops" },
+  { href: "/shop/desktop-pcs", label: "Gaming PCs" },
+  { href: "/shop/computer-parts", label: "PC parts" },
+  { href: "/shop/monitors", label: "Monitors" },
 ];
 
 export function Hero() {

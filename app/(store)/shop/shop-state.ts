@@ -1,6 +1,7 @@
-import { categoryTree, categoryWithChildren } from "@/lib/categories";
+import { categoryPath, categoryTree, categoryWithChildren } from "@/lib/categories";
 import type { ProductSort } from "@/lib/data";
 import { discount, formatPrice as money } from "@/lib/format";
+import { matchesSearch, searchNeedle } from "@/lib/search";
 import { isInStock } from "@/lib/stock";
 import type { Category, Product } from "@/lib/types";
 
@@ -39,11 +40,6 @@ function price(value: string | null | undefined) {
   return value && Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
-/** Same sanitising the old Supabase search used, then a case-insensitive "contains". */
-function cleanSearch(q: string) {
-  return q.replace(/[,()*%\:"']/g, " ").trim().slice(0, 60).toLowerCase();
-}
-
 function countBy(products: Product[], key: (p: Product) => string | null) {
   const counts: Record<string, number> = {};
   for (const p of products) {
@@ -69,8 +65,18 @@ function sortProducts(products: Product[], sort: ProductSort) {
 
 export type Patch = Record<string, string | undefined>;
 
-export function shopState(all: Product[], categories: Category[], params: URLSearchParams) {
-  const category = params.get("category") || undefined;
+function withQuery(path: string, values: Patch) {
+  const query = new URLSearchParams();
+  Object.entries(values).forEach(([k, v]) => v && query.set(k, v));
+  const s = query.toString();
+  return s ? `${path}?${s}` : path;
+}
+
+/**
+ * `category` comes from the page (/shop/<category>); everything else from the
+ * query string. Every URL it builds keeps that split.
+ */
+export function shopState(all: Product[], categories: Category[], params: URLSearchParams, category?: string) {
   const q = params.get("q")?.trim() || undefined;
   const sortParam = params.get("sort") as ProductSort | null;
   const sort: ProductSort = sortParam && SORTS.includes(sortParam) ? sortParam : "newest";
@@ -83,7 +89,7 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
 
   // A parent category shows its subcategories' products too. An unknown slug shows nothing.
   const categoryIds = current ? new Set(categoryWithChildren(categories, current.id)) : null;
-  const needle = q ? cleanSearch(q) : "";
+  const needle = q ? searchNeedle(q) : "";
   const base =
     category && !current
       ? []
@@ -92,7 +98,7 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
             (p) =>
               (!categoryIds || (p.category_id !== null && categoryIds.has(p.category_id))) &&
               (!inStock || isInStock(p)) &&
-              (!needle || [p.name, p.brand, p.description].some((s) => s?.toLowerCase().includes(needle))),
+              (!needle || matchesSearch(p, needle)),
           ),
           sort,
         );
@@ -123,7 +129,6 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
   const saleCount = without("sale").filter((p) => discount(p) > 0).length;
 
   const state: Patch = {
-    category,
     q,
     sort: sort === "newest" ? undefined : sort,
     min: min?.toString(),
@@ -133,14 +138,10 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
     sale: onSale ? "1" : undefined,
     stock: inStock ? "1" : undefined,
   };
-  const href = (patch: Patch) => {
-    const next = new URLSearchParams();
-    Object.entries({ ...state, ...patch }).forEach(([k, v]) => v && next.set(k, v));
-    const s = next.toString();
-    return s ? `/shop?${s}` : "/shop";
-  };
+  const path = category ? categoryPath(category) : "/shop";
+  const href = (patch: Patch) => withQuery(path, { ...state, ...patch });
   // Brands differ between categories, so switching category drops the brand filter.
-  const catHref = (slug: string | undefined) => href({ category: slug, brand: undefined });
+  const catHref = (slug: string | undefined) => withQuery(slug ? categoryPath(slug) : "/shop", { ...state, brand: undefined });
   const toggle = (values: string[], value: string) =>
     normalizeList(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]).join(",") || undefined;
 
@@ -164,7 +165,6 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
   })).filter((b) => b.count > 0 || b.selected);
 
   return {
-    category,
     q,
     sort,
     inStock,

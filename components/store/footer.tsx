@@ -1,7 +1,7 @@
 import { Clock, MapPin, Phone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { categoryTree } from "@/lib/categories";
+import { categoryPath, categoryTree } from "@/lib/categories";
 import { getCategories } from "@/lib/data";
 import { site, whatsappLink, phoneHref } from "@/lib/site";
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from "./icons";
@@ -34,7 +34,7 @@ export async function Footer() {
         <FooterCol title="Categories" className="md:col-span-3">
           {categories.map((c) => (
             <li key={c.id}>
-              <Link className="transition hover:text-brand-400" href={`/shop?category=${c.slug}`}>
+              <Link className="transition hover:text-brand-400" href={categoryPath(c.slug)}>
                 {c.name}
               </Link>
             </li>

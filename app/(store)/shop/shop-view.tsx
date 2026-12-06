@@ -1,28 +1,34 @@
 "use client";
 import { Check, X } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo } from "react";
 import { CategoryIcon } from "@/components/store/icons";
 import { ProductGrid } from "@/components/store/product-card";
+import { categoryPath } from "@/lib/categories";
 import type { Category, Product } from "@/lib/types";
 import { FiltersToggle } from "./filters-toggle";
 import { CONDITIONS, MULTI_VALUE_PARAMS, normalizeList, shopState } from "./shop-state";
 import { SortSelect } from "./sort-select";
 
-type CatalogProps = { products: Product[]; categories: Category[] };
+/** `category` is the slug of a /shop/<category> page; undefined on /shop. */
+type CatalogProps = { products: Product[]; categories: Category[]; category?: string };
 
 /**
- * /shop with the filters from the current URL. Filtering happens here in the
- * browser: a filter change only rewrites the URL (window.history.pushState), so
- * it never asks the server for anything and Back undoes it, as links did.
+ * /shop or /shop/<category> with the filters from the current URL. Filtering
+ * happens here in the browser: a filter change only rewrites the URL
+ * (window.history.pushState), so it never asks the server for anything and
+ * Back undoes it, as links did.
  */
 export function ShopFromUrl(props: CatalogProps) {
   const search = useSearchParams().toString();
 
   // Brands/conditions in another order (or repeated) mean the same filter: show one URL for it.
+  // `category` is left over from a redirected /shop?category=... link: the path says it now.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    let changed = false;
+    let changed = params.has("category");
+    params.delete("category");
     for (const key of MULTI_VALUE_PARAMS) {
       const value = params.get(key);
       if (value === null) continue;
@@ -34,29 +40,26 @@ export function ShopFromUrl(props: CatalogProps) {
     }
     if (changed) {
       const s = params.toString();
-      window.history.replaceState(null, "", s ? `/shop?${s}` : "/shop");
+      window.history.replaceState(null, "", s ? `${window.location.pathname}?${s}` : window.location.pathname);
     }
   }, [search]);
 
   return <ShopView {...props} search={search} />;
 }
 
-export function ShopView({ products: all, categories, search }: CatalogProps & { search: string }) {
-  const m = useMemo(() => shopState(all, categories, new URLSearchParams(search)), [all, categories, search]);
-  const root = useRef<HTMLDivElement>(null);
+export function ShopView({ products: all, categories, category, search }: CatalogProps & { search: string }) {
+  const m = useMemo(() => shopState(all, categories, new URLSearchParams(search), category), [all, categories, search, category]);
+  const router = useRouter();
 
-  /** Show another filter combination without a server round trip. */
-  const go = (href: string, scrollToTop = false) => {
-    window.history.pushState(null, "", href);
-    // Like a link to a new category: bring the top of the shop into view if it was scrolled past.
-    if (scrollToTop && (root.current?.getBoundingClientRect().top ?? 0) < 0) window.scrollTo({ top: 0 });
-  };
-  const goCategory = (slug: string | undefined) => go(m.catHref(slug), true);
+  /** Show another filter combination of this page without a server round trip. */
+  const go = (href: string) => window.history.pushState(null, "", href);
+  /** Another category is another (static) page; keep the current filters except brand. */
+  const goCategory = (slug: string | undefined) => router.push(m.catHref(slug));
 
-  const { tree, current, group, category, q, products, active, clearAll, href, toggle } = m;
+  const { tree, current, group, q, products, active, clearAll, href, toggle } = m;
 
   return (
-    <div ref={root} className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="min-w-0">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Categories</h2>
         <nav className="mt-3 flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-0.5 lg:overflow-visible">
@@ -241,9 +244,9 @@ export function ShopView({ products: all, categories, search }: CatalogProps & {
               ) : (
                 <>
                   <p className="mt-1 text-sm text-zinc-500">Try another search or category.</p>
-                  <CategoryAnchor slug={undefined} onSelect={() => go("/shop", true)} className="btn-dark mt-5">
+                  <Link href="/shop" className="btn-dark mt-5">
                     See all products
-                  </CategoryAnchor>
+                  </Link>
                 </>
               )}
             </div>
@@ -260,10 +263,9 @@ function plainClick(e: React.MouseEvent) {
 }
 
 /**
- * A category link. A click switches category in place, keeping the other
- * filters; the href (for new tabs) is just the category, so the page exposes a
- * handful of category URLs rather than one per filter combination. nofollow:
- * crawlers should index products, not filtered views of /shop.
+ * A link to a category page. Its href is the plain category page (what
+ * crawlers and new tabs get); a plain click also carries the current filters
+ * over, as switching category always did.
  */
 function CategoryAnchor({
   slug,
@@ -277,9 +279,8 @@ function CategoryAnchor({
   children: React.ReactNode;
 }) {
   return (
-    <a
-      href={slug ? `/shop?category=${encodeURIComponent(slug)}` : "/shop"}
-      rel="nofollow"
+    <Link
+      href={slug ? categoryPath(slug) : "/shop"}
       onClick={(e) => {
         if (!plainClick(e)) return;
         e.preventDefault();
@@ -288,7 +289,7 @@ function CategoryAnchor({
       className={className}
     >
       {children}
-    </a>
+    </Link>
   );
 }
 

@@ -114,7 +114,7 @@ export default async function HomePage() {
             <h2 className="mt-4 font-display text-3xl font-bold leading-[1.05] tracking-tight sm:text-5xl">A laptop for every budget.</h2>
             <p className="mt-4 max-w-md text-zinc-300">New and refurbished machines, plus honest advice so you get the right one the first time.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/shop?category=laptops" className="btn-primary h-12 px-7 text-base">
+              <Link href="/shop/laptops" className="btn-primary h-12 px-7 text-base">
                 Shop laptops <ArrowRight className="h-4 w-4" />
               </Link>
               {hello && (

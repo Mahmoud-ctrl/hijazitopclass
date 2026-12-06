@@ -14,9 +14,9 @@ import { SearchBox } from "./search-box";
 const NAV = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop all" },
-  { href: "/shop?category=laptops", label: "Laptops" },
-  { href: "/shop?category=desktop-pcs", label: "Gaming PCs" },
-  { href: "/shop?category=computer-parts", label: "Computer parts" },
+  { href: "/shop/laptops", label: "Laptops" },
+  { href: "/shop/desktop-pcs", label: "Gaming PCs" },
+  { href: "/shop/computer-parts", label: "Computer parts" },
   { href: "/contact", label: "Contact" },
 ];
 

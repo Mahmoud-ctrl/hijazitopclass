@@ -10,6 +10,11 @@ export function categoryTree(categories: Category[]): CategoryNode[] {
 }
 
 /** The category plus all of its subcategories, for filtering products. */
-export function categoryWithChildren(categories: Category[], id: string): string[] {
+export function categoryWithChildren(categories: Pick<Category, "id" | "parent_id">[], id: string): string[] {
   return [id, ...categories.filter((c) => c.parent_id === id).map((c) => c.id)];
+}
+
+/** The static page for a category: /shop/<slug>. */
+export function categoryPath(slug: string) {
+  return `/shop/${slug}`;
 }

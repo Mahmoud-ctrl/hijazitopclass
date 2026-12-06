@@ -1,3 +1,4 @@
+import { categoryPath } from "@/lib/categories";
 import type { Product } from "./types";
 import { absoluteUrl, site } from "./site";
 import { isInStock } from "./stock";
@@ -97,7 +98,7 @@ export function productJsonLd(p: Product) {
         "@type": "BreadcrumbList",
         itemListElement: [
           { name: "Shop", item: absoluteUrl("/shop") },
-          ...(p.category ? [{ name: p.category.name, item: absoluteUrl(`/shop?category=${p.category.slug}`) }] : []),
+          ...(p.category ? [{ name: p.category.name, item: absoluteUrl(categoryPath(p.category.slug)) }] : []),
           { name: p.name, item: url },
         ].map((crumb, i) => ({ "@type": "ListItem", position: i + 1, ...crumb })),
       },

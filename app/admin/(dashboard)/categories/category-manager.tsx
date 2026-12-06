@@ -1,4 +1,5 @@
 "use client";
+import { categoryPath } from "@/lib/categories";
 import { ArrowDown, ArrowUp, ExternalLink, FolderTree, ImagePlus, Loader2, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -190,7 +191,7 @@ function Row({
           </IconButton>
         </div>
         <a
-          href={`/shop?category=${c.slug}`}
+          href={categoryPath(c.slug)}
           target="_blank"
           rel="noreferrer"
           aria-label={`View ${c.name} in the store`}

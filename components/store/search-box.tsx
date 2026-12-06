@@ -1,16 +1,35 @@
 "use client";
+import { categoryPath } from "@/lib/categories";
 import { ArrowRight, Clock, Loader2, Search, TrendingUp, X } from "lucide-react";
 import Form from "next/form";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
-import type { SearchSuggestion } from "@/app/api/search/route";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatPrice } from "@/lib/format";
+import { NO_SUGGESTIONS as EMPTY, suggest, type SearchIndex } from "@/lib/search";
 import { CategoryIcon } from "./icons";
 
 const POPULAR = ["Gaming laptop", "RTX", "SSD", "Gaming monitor", "Mechanical keyboard", "Router"];
 const RECENT_KEY = "tc-recent-searches";
-const EMPTY: SearchSuggestion = { categories: [], products: [], total: 0 };
+
+/**
+ * The catalog the suggestions are searched in. It's a prerendered file, fetched
+ * once per page load (when the box is first focused), so typing never makes a
+ * request.
+ */
+let searchIndex: Promise<SearchIndex> | null = null;
+function loadSearchIndex() {
+  searchIndex ??= fetch("/search-index.json")
+    .then((res) => {
+      if (!res.ok) throw new Error(`search index: ${res.status}`);
+      return res.json() as Promise<SearchIndex>;
+    })
+    .catch((error) => {
+      searchIndex = null; // try again next time
+      throw error;
+    });
+  return searchIndex;
+}
 
 type Option = { key: string; href: string; label: string };
 
@@ -58,31 +77,20 @@ export function SearchBox({
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const [data, setData] = useState<SearchSuggestion>(EMPTY);
-  const [loadedFor, setLoadedFor] = useState("");
+  const [index, setIndex] = useState<SearchIndex | null>(null);
   const [active, setActive] = useState(-1);
   const [recent, setRecent] = useState<string[]>([]);
 
   const query = q.trim();
   const typing = query.length >= 2;
-  const loading = typing && loadedFor !== query;
+  const loading = typing && !index;
 
-  // Fetch suggestions shortly after the user stops typing.
-  useEffect(() => {
-    if (!typing) return;
-    const ctrl = new AbortController();
-    const t = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: ctrl.signal });
-        if (res.ok) setData(await res.json());
-        setLoadedFor(query);
-      } catch {}
-    }, 150);
-    return () => {
-      clearTimeout(t);
-      ctrl.abort();
-    };
-  }, [query, typing]);
+  const loadIndex = () => {
+    if (!index) loadSearchIndex().then(setIndex, () => {});
+  };
+
+  // Suggestions are worked out locally, as you type.
+  const shown = useMemo(() => (typing && index ? suggest(index, query) : EMPTY), [typing, index, query]);
 
   // Close on outside click.
   useEffect(() => {
@@ -94,17 +102,14 @@ export function SearchBox({
     return () => document.removeEventListener("pointerdown", onPointer);
   }, [open]);
 
-  // While a new query loads, the previous results stay up to avoid flicker.
-  const shown = typing ? data : EMPTY;
-
   // Everything the arrow keys can move through, in display order.
   const options: Option[] = typing
     ? [
-        ...shown.categories.map((c) => ({ key: `c-${c.slug}`, href: `/shop?category=${c.slug}`, label: c.name })),
+        ...shown.categories.map((c) => ({ key: `c-${c.slug}`, href: categoryPath(c.slug), label: c.name })),
         ...shown.products.map((p) => ({ key: `p-${p.slug}`, href: `/products/${p.slug}`, label: p.name })),
         // Only a category matched (e.g. "memory"): text search would find nothing, so go to the category.
         shown.total === 0 && shown.categories[0] && !loading
-          ? { key: "all-cat", href: `/shop?category=${shown.categories[0].slug}`, label: shown.categories[0].name }
+          ? { key: "all-cat", href: categoryPath(shown.categories[0].slug), label: shown.categories[0].name }
           : { key: "all", href: shopHref(query), label: query },
       ]
     : [...recent, ...POPULAR.filter((p) => !recent.some((r) => r.toLowerCase() === p.toLowerCase()))].map((s) => ({
@@ -189,10 +194,12 @@ export function SearchBox({
             setQ(e.target.value);
             setActive(-1);
             setOpen(true);
+            loadIndex();
           }}
           onFocus={() => {
             setRecent(readRecent());
             setOpen(true);
+            loadIndex();
           }}
           onKeyDown={onKeyDown}
           placeholder={placeholder}

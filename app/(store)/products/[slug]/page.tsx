@@ -1,3 +1,4 @@
+import { categoryPath } from "@/lib/categories";
 import { ChevronRight, PackageCheck, Truck, Wrench } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -5,7 +6,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ProductGrid } from "@/components/store/product-card";
-import { getProductBySlug, getRelatedProducts } from "@/lib/data";
+import { getCatalogIndex, getProductBySlug, getRelatedProducts } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
 import { site, whatsappLink } from "@/lib/site";
 import { productJsonLd } from "@/lib/structured-data";
@@ -13,6 +14,17 @@ import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
 import { isInStock, tracksStock } from "@/lib/stock";
 import { SpecsTable } from "@/components/store/specs-table";
+
+/**
+ * Every visible product is prerendered at build time. Its data is cached under
+ * the `catalog` tag, so admin edits (updateTag("catalog")) refresh these pages;
+ * products added after a build are rendered on their first visit and cached.
+ */
+export async function generateStaticParams() {
+  const { products } = await getCatalogIndex();
+  // Cache Components needs at least one param; the placeholder is a 404.
+  return products.length ? products.map((p) => ({ slug: p.slug })) : [{ slug: "__none__" }];
+}
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -63,7 +75,7 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[slug]">, "p
         {product.category && (
           <>
             <ChevronRight className="h-4 w-4" />
-            <Link href={`/shop?category=${product.category.slug}`} className="hover:text-zinc-900">
+            <Link href={categoryPath(product.category.slug)} className="hover:text-zinc-900">
               {product.category.name}
             </Link>
           </>

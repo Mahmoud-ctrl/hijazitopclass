@@ -1,4 +1,4 @@
-import { categoryTree } from "@/lib/categories";
+import { categoryPath, categoryTree } from "@/lib/categories";
 import { getCatalogIndex } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
 import { absoluteUrl, site, whatsappLink } from "@/lib/site";
@@ -46,8 +46,8 @@ export async function GET() {
     "## Categories",
     "",
     ...tree.flatMap((c) => [
-      `- [${c.name}](${absoluteUrl(`/shop?category=${c.slug}`)})${c.description ? `: ${c.description}` : ""}`,
-      ...c.children.map((k) => `  - [${k.name}](${absoluteUrl(`/shop?category=${k.slug}`)})${k.description ? `: ${k.description}` : ""}`),
+      `- [${c.name}](${absoluteUrl(categoryPath(c.slug))})${c.description ? `: ${c.description}` : ""}`,
+      ...c.children.map((k) => `  - [${k.name}](${absoluteUrl(categoryPath(k.slug))})${k.description ? `: ${k.description}` : ""}`),
     ]),
     "",
     "## Products",

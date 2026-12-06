@@ -1,4 +1,5 @@
 "use client";
+import { categoryPath } from "@/lib/categories";
 import { ArrowRight, ChevronDown, ChevronRight, LayoutGrid } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -74,7 +75,7 @@ export function CategoryMenu({ categories }: { categories: MenuCategory[] }) {
               return (
                 <li key={c.id}>
                   <Link
-                    href={`/shop?category=${c.slug}`}
+                    href={categoryPath(c.slug)}
                     onMouseEnter={() => setActiveId(c.id)}
                     onFocus={() => setActiveId(c.id)}
                     className={`group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold transition ${
@@ -108,7 +109,7 @@ export function CategoryMenu({ categories }: { categories: MenuCategory[] }) {
           {active && (
             <div key={active.id} className="animate-menu-in flex flex-col p-5">
               <Link
-                href={`/shop?category=${active.slug}`}
+                href={categoryPath(active.slug)}
                 className={`group relative flex items-end overflow-hidden rounded-2xl bg-ink-950 p-6 text-white min-h-44 flex-1`}
               >
                 {active.image && (
@@ -142,7 +143,7 @@ export function CategoryMenu({ categories }: { categories: MenuCategory[] }) {
                     {active.children.map((k) => (
                       <Link
                         key={k.id}
-                        href={`/shop?category=${k.slug}`}
+                        href={categoryPath(k.slug)}
                         className="group flex items-center gap-3 rounded-2xl p-2 ring-1 ring-zinc-200 transition hover:bg-zinc-50 hover:ring-zinc-400"
                       >
                         <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ink-950 text-brand-400">
@@ -167,7 +168,7 @@ export function CategoryMenu({ categories }: { categories: MenuCategory[] }) {
                 {QUICK_PICKS.map((q) => (
                   <Link
                     key={q.label}
-                    href={`/shop?category=${active.slug}&${q.query}`}
+                    href={`${categoryPath(active.slug)}?${q.query}`}
                     className="rounded-full bg-zinc-100 px-3.5 py-1.5 text-sm font-semibold text-zinc-700 transition hover:bg-brand-400 hover:text-ink-950"
                   >
                     {q.label}

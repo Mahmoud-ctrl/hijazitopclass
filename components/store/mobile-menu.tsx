@@ -1,4 +1,5 @@
 "use client";
+import { categoryPath } from "@/lib/categories";
 import { ChevronDown, Home, Menu, Phone, ShoppingBag, Store, Wrench, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -97,7 +98,7 @@ export function MobileMenu({
                 <li key={c.id} className="border-b border-zinc-100 last:border-0">
                   <div className="flex items-center">
                     <Link
-                      href={`/shop?category=${c.slug}`}
+                      href={categoryPath(c.slug)}
                      
                       className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5"
                     >
@@ -131,7 +132,7 @@ export function MobileMenu({
                       {c.children.map((k) => (
                         <Link
                           key={k.id}
-                          href={`/shop?category=${k.slug}`}
+                          href={categoryPath(k.slug)}
                           className="truncate rounded-xl bg-zinc-100 px-3 py-2 text-[13px] font-semibold text-zinc-700 transition active:bg-brand-400"
                         >
                           {k.name}

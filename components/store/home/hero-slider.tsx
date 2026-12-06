@@ -34,7 +34,7 @@ export function HeroSlider() {
       eyebrow: "Laptops",
       title: ["Work, study", "or", "play."],
       text: "New and refurbished laptops for every budget, with honest advice so you get the right one the first time.",
-      primary: { href: "/shop?category=laptops", label: "Shop laptops" },
+      primary: { href: "/shop/laptops", label: "Shop laptops" },
     },
     {
       id: "gaming",
@@ -43,7 +43,7 @@ export function HeroSlider() {
       eyebrow: "Gaming PCs",
       title: ["Built to", "", "win."],
       text: "Ready-to-go gaming desktops, or tell us your budget and we'll build and stress-test one for you.",
-      primary: { href: "/shop?category=desktop-pcs", label: "Shop gaming PCs" },
+      primary: { href: "/shop/desktop-pcs", label: "Shop gaming PCs" },
       secondary: buildCta,
     },
     {
@@ -53,7 +53,7 @@ export function HeroSlider() {
       eyebrow: "PC parts",
       title: ["Upgrade", "what's", "inside."],
       text: "Graphics cards, processors, RAM and SSDs. We can fit them in store too.",
-      primary: { href: "/shop?category=computer-parts", label: "Shop PC parts" },
+      primary: { href: "/shop/computer-parts", label: "Shop PC parts" },
     },
   ];
 
