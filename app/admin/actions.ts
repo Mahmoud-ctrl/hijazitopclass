@@ -7,6 +7,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server";
 import { friendlyDbError } from "@/lib/errors";
 import { MAX_SPEC_ROWS, parseSpecs } from "@/lib/specs";
+import { isR2Configured, PHOTO_TYPES, publicPhotoUrl, signedUploadUrl } from "@/lib/r2";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
 
 export type FormState = { error?: string; ok?: string } | null;
@@ -62,6 +63,21 @@ export async function signOut() {
     await supabase.auth.signOut();
   }
   redirect("/admin/login");
+}
+
+// ---------------------------------------------------------------- photos
+
+export type UploadTicket = { uploadUrl: string; publicUrl: string } | { error: string };
+
+/** A one-time link for the admin's browser to upload one photo straight to R2. */
+export async function getUploadUrl(folder: "products" | "categories", contentType: string): Promise<UploadTicket> {
+  await requireAdmin();
+  if (!isR2Configured) return { error: "Photo storage isn't set up yet. Add the R2_* keys to the environment variables." };
+  if (folder !== "products" && folder !== "categories") return { error: "Couldn't upload the photo. Please try again." };
+  const ext = PHOTO_TYPES[contentType];
+  if (!ext) return { error: "That isn't a supported photo type. Use JPG, PNG or WebP." };
+  const key = `${folder}/${crypto.randomUUID()}.${ext}`;
+  return { uploadUrl: await signedUploadUrl(key, contentType), publicUrl: publicPhotoUrl(key) };
 }
 
 // ---------------------------------------------------------------- products

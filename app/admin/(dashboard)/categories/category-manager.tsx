@@ -6,10 +6,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteCategory, moveCategory, saveCategory } from "@/app/admin/actions";
 import { CategoryIcon } from "@/components/store/icons";
 import { compressImage } from "@/lib/compress-image";
-import { friendlyUploadError } from "@/lib/errors";
-import { browserClient } from "@/lib/supabase/browser";
+import { uploadPhoto } from "@/lib/upload-photo";
 
-const BUCKET = "product-images";
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export type AdminCategory = {
@@ -311,14 +309,11 @@ function CategoryForm({
       setUploading(false);
       return setError("That photo is still larger than 5 MB after shrinking it.");
     }
-    const supabase = browserClient();
-    const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-    const path = `categories/${crypto.randomUUID()}.${ext}`;
-    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { cacheControl: "31536000", contentType: file.type });
+    const result = await uploadPhoto(file, "categories", picked.name);
     setUploading(false);
     if (fileInput.current) fileInput.current.value = "";
-    if (upErr) return setError(friendlyUploadError(upErr, picked.name));
-    setPhoto(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+    if ("error" in result) return setError(result.error);
+    setPhoto(result.url);
     setPhotoChanged(true);
   };
 

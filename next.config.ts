@@ -36,8 +36,14 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // Product photos are uploaded to Supabase Storage.
-    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
+    // Product photos are uploaded to Cloudflare R2 (the bucket's public URL, R2_PUBLIC_URL).
+    // Written out here rather than read from the env var so a missing variable can't
+    // quietly break every photo. Change both together if the bucket gets a custom domain.
+    // Older uploads may still point at Supabase Storage.
+    remotePatterns: [
+      { protocol: "https", hostname: "pub-09af62214a03441eb9047bc6cf7d130d.r2.dev" },
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+    ],
     // Keep resized photos for 31 days instead of 4 hours. Uploads get a new
     // random file name, so a cached copy never goes stale; this saves Vercel
     // image transformations and re-downloads from Supabase Storage.

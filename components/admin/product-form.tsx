@@ -5,14 +5,12 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { saveProduct, type FormState } from "@/app/admin/actions";
 import { categoryTree } from "@/lib/categories";
 import { compressImage } from "@/lib/compress-image";
-import { friendlyUploadError } from "@/lib/errors";
 import { formatSpecs, MAX_SPEC_ROWS, parseSpecs } from "@/lib/specs";
 import { SpecsTable } from "@/components/store/specs-table";
-import { browserClient } from "@/lib/supabase/browser";
 import type { Category, Product } from "@/lib/types";
+import { uploadPhoto } from "@/lib/upload-photo";
 import { Card } from "./ui";
 
-const BUCKET = "product-images";
 const MAX_IMAGES = 10;
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -40,7 +38,6 @@ export function ProductForm({ product, categories }: { product?: Product; catego
     if (!files?.length) return;
     setUploadError(null);
     setUploading(true);
-    const supabase = browserClient();
     const added: string[] = [];
     for (const picked of Array.from(files).slice(0, MAX_IMAGES - images.length)) {
       if (!picked.type.startsWith("image/")) continue;
@@ -50,14 +47,12 @@ export function ProductForm({ product, categories }: { product?: Product; catego
         setUploadError(`${picked.name} is still larger than 5 MB after shrinking it.`);
         continue;
       }
-      const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      const path = `products/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from(BUCKET).upload(path, file, { cacheControl: "31536000", contentType: file.type });
-      if (error) {
-        setUploadError(friendlyUploadError(error, picked.name));
+      const result = await uploadPhoto(file, "products", picked.name);
+      if ("error" in result) {
+        setUploadError(result.error);
         continue;
       }
-      added.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+      added.push(result.url);
     }
     setImages((prev) => [...prev, ...added]);
     setUploading(false);
