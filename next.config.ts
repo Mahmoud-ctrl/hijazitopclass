@@ -38,6 +38,10 @@ const nextConfig: NextConfig = {
   images: {
     // Product photos are uploaded to Supabase Storage.
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
+    // Keep resized photos for 31 days instead of 4 hours. Uploads get a new
+    // random file name, so a cached copy never goes stale; this saves Vercel
+    // image transformations and re-downloads from Supabase Storage.
+    minimumCacheTTL: 2678400,
   },
   turbopack: {
     rules: {

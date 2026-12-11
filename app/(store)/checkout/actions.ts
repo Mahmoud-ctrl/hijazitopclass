@@ -54,6 +54,14 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   }
 
   const row = Array.isArray(data) ? data[0] : data;
-  updateTag("catalog"); // stock changed
+  // Refresh the store only when a counted stock level changed. Clearing the
+  // catalog regenerates every page and re-reads Supabase, so untracked items
+  // (always available) skip it; place_order checks stock either way.
+  const { count } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .in("id", items.map((i) => i.product_id))
+    .eq("track_stock", true);
+  if (count !== 0) updateTag("catalog"); // stock changed (or the check failed: refresh to be safe)
   return { status: "success", orderNumber: Number(row.new_order_number), total: Number(row.new_order_total) };
 }

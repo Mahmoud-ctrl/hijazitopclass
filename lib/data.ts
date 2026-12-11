@@ -9,9 +9,22 @@ import { isInStock } from "./stock";
 /**
  * Public catalog reads. They use the cookie-free anon client so they can be
  * cached and prerendered. Admin mutations call updateTag("catalog").
+ *
+ * Supabase egress: on serverless hosting each "use cache" function runs again
+ * whenever a page that uses it is regenerated, so these caches live for the
+ * `max` profile (refreshed monthly) and rely on updateTag("catalog") for
+ * changes, instead of re-reading Supabase every hour.
  */
 
+/** One product page: everything, specs included. */
 const PRODUCT_FIELDS = "*, category:categories(name, slug)";
+
+/**
+ * Lists (cards, sitemap, search): every column except `specs`. Pasted spec
+ * sheets are the bulk of a row and only the product page shows them.
+ */
+const LIST_FIELDS =
+  "id, name, slug, brand, description, category_id, price, compare_at_price, stock, track_stock, condition, images, featured, active, created_at, updated_at, category:categories(name, slug)";
 
 /**
  * Every product gets at least one image. Order: photos uploaded in Admin, then
@@ -23,14 +36,16 @@ function withImages(p: Product): Product {
   return img ? { ...p, images: [img] } : p;
 }
 
-const withAllImages = (rows: unknown): Product[] => ((rows as Product[] | null) ?? []).map(withImages);
+/** List rows, with the specs they weren't fetched with set to empty. */
+const withAllImages = (rows: unknown): Product[] =>
+  ((rows as Product[] | null) ?? []).map((p) => withImages({ ...p, specs: p.specs ?? [] }));
 
 export type ProductSort = "newest" | "price-asc" | "price-desc" | "name";
 
 export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
+  cacheLife("max");
 
   const supabase = publicClient();
   if (!supabase) return [];
@@ -42,13 +57,13 @@ export async function getCategories(): Promise<Category[]> {
 export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
+  cacheLife("max");
 
   const supabase = publicClient();
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("products")
-    .select(PRODUCT_FIELDS)
+    .select(LIST_FIELDS)
     .eq("active", true)
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false })
@@ -70,14 +85,14 @@ export async function getProducts(opts: {
 }): Promise<Product[]> {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
+  cacheLife("max");
 
   const supabase = publicClient();
   if (!supabase) return [];
 
   let query = supabase
     .from("products")
-    .select(PRODUCT_FIELDS)
+    .select(LIST_FIELDS)
     .eq("active", true);
 
   if (opts.categoryIds?.length) query = query.in("category_id", opts.categoryIds);
@@ -108,7 +123,7 @@ export async function getProducts(opts: {
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
+  cacheLife("max");
 
   const supabase = publicClient();
   if (!supabase) return null;
@@ -125,13 +140,13 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 export async function getRelatedProducts(product: Pick<Product, "id" | "category_id">): Promise<Product[]> {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
+  cacheLife("max");
 
   const supabase = publicClient();
   if (!supabase || !product.category_id) return [];
   const { data } = await supabase
     .from("products")
-    .select(PRODUCT_FIELDS)
+    .select(LIST_FIELDS)
     .eq("active", true)
     .eq("category_id", product.category_id)
     .neq("id", product.id)
@@ -143,12 +158,12 @@ export async function getRelatedProducts(product: Pick<Product, "id" | "category
 export async function getCatalogIndex(): Promise<{ products: Product[]; categories: Category[] }> {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
+  cacheLife("max");
 
   const supabase = publicClient();
   if (!supabase) return { products: [], categories: [] };
   const [{ data, error }, categories] = await Promise.all([
-    supabase.from("products").select(PRODUCT_FIELDS).eq("active", true).order("created_at", { ascending: false }).limit(1000),
+    supabase.from("products").select(LIST_FIELDS).eq("active", true).order("created_at", { ascending: false }).limit(1000),
     getCategories(),
   ]);
   if (error) console.error("getCatalogIndex", error.message);
@@ -163,7 +178,7 @@ export async function getCatalogIndex(): Promise<{ products: Product[]; categori
 export async function getShopCatalog(): Promise<{ products: Product[]; categories: Category[] }> {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
+  cacheLife("max");
 
   const { products, categories } = await getCatalogIndex();
   return { products: products.map((p) => ({ ...p, specs: [], images: p.images.slice(0, 1) })), categories };
@@ -178,7 +193,7 @@ export async function getStorefront(): Promise<{
 }> {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
+  cacheLife("max");
 
   const empty = { featured: [], deals: [], newArrivals: [], categoryCounts: {} };
   const supabase = publicClient();
@@ -186,7 +201,7 @@ export async function getStorefront(): Promise<{
 
   const { data, error } = await supabase
     .from("products")
-    .select(PRODUCT_FIELDS)
+    .select(LIST_FIELDS)
     .eq("active", true)
     .order("created_at", { ascending: false })
     .limit(300);
