@@ -40,3 +40,9 @@ export async function signedUploadUrl(key: string, contentType: string): Promise
 export function publicPhotoUrl(key: string): string {
   return `${R2_PUBLIC_URL!.replace(/\/$/, "")}/${key}`;
 }
+
+/** Whether a link points at our own photo storage: R2, or Supabase Storage for older uploads. */
+export function isStoredPhotoUrl(url: string): boolean {
+  if (isR2Configured && url.startsWith(publicPhotoUrl(""))) return true;
+  return /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//.test(url);
+}

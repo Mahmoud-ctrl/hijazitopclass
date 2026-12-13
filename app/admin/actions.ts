@@ -7,7 +7,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server";
 import { friendlyDbError } from "@/lib/errors";
 import { MAX_SPEC_ROWS, parseSpecs } from "@/lib/specs";
-import { isR2Configured, PHOTO_TYPES, publicPhotoUrl, signedUploadUrl } from "@/lib/r2";
+import { isR2Configured, isStoredPhotoUrl, PHOTO_TYPES, publicPhotoUrl, signedUploadUrl } from "@/lib/r2";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
 
 export type FormState = { error?: string; ok?: string } | null;
@@ -188,7 +188,7 @@ export async function saveCategory(_prev: FormState, fd: FormData): Promise<Form
   // Only sent when the photo was changed, so editing still works before 003-category-images.sql is run.
   if (fd.has("image_url")) {
     const url = text(fd, "image_url");
-    if (url && !/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//.test(url)) return { error: "That photo link isn't valid." };
+    if (url && !isStoredPhotoUrl(url)) return { error: "That photo link isn't valid." };
     category.image_url = url || null;
   }
   // Only sent when the switch was changed, so saving works before 004-brand-subcategories.sql is run.
