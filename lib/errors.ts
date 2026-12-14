@@ -27,6 +27,9 @@ export function friendlyDbError(error: DbError, what: string, where: string): st
       ? `The database needs a quick update first: open Supabase → SQL Editor, run ${sql}, then save again.`
       : `The database is missing something this page needs, so ${what} wasn't saved. Ask your developer to check the Supabase setup.`;
   }
+  // The old rule that only allowed new, used and refurbished is still there.
+  if (error.code === "23514" && /products_condition_check/.test(m))
+    return `To use your own conditions the database needs a quick update first: open Supabase → SQL Editor, run supabase/006-custom-conditions.sql, then save again.`;
   if (isNetwork(m)) return `Couldn't reach the database, so ${what} wasn't saved. Check your internet connection and try again.`;
   if (isPermission(error)) return `You've been signed out or don't have admin access, so ${what} wasn't saved. Sign in again and retry.`;
   if (error.code === "23505") return `Something with the same name or link already exists. Change the name a little and save again.`;

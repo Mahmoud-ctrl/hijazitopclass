@@ -6,9 +6,11 @@ import { useEffect, useMemo } from "react";
 import { CategoryIcon } from "@/components/store/icons";
 import { ProductGrid } from "@/components/store/product-card";
 import { categoryPath } from "@/lib/categories";
+import { conditionLabel } from "@/lib/conditions";
+import { pageList } from "@/lib/pagination";
 import type { Category, Product } from "@/lib/types";
 import { FiltersToggle } from "./filters-toggle";
-import { CONDITIONS, MULTI_VALUE_PARAMS, normalizeList, PAGE_SIZE, shopState } from "./shop-state";
+import { MULTI_VALUE_PARAMS, normalizeList, PAGE_SIZE, shopState } from "./shop-state";
 import { SortSelect } from "./sort-select";
 
 /** `category` is the slug of a /shop/<category> page; undefined on /shop. */
@@ -142,16 +144,13 @@ export function ShopView({ products: all, categories, category, search }: Catalo
           {m.showCondition && (
             <FilterSection title="Condition">
               <ul className="space-y-0.5">
-                {(Object.keys(CONDITIONS) as Product["condition"][]).map(
-                  (c) =>
-                    (m.condCounts[c] || m.conds.includes(c)) && (
-                      <li key={c}>
-                        <CheckButton onClick={() => go(href({ cond: toggle(m.conds, c) }))} checked={m.conds.includes(c)} count={m.condCounts[c] ?? 0}>
-                          {CONDITIONS[c]}
-                        </CheckButton>
-                      </li>
-                    ),
-                )}
+                {m.conditionOptions.map((c) => (
+                  <li key={c}>
+                    <CheckButton onClick={() => go(href({ cond: toggle(m.conds, c) }))} checked={m.conds.includes(c)} count={m.condCounts[c] ?? 0}>
+                      {conditionLabel(c)}
+                    </CheckButton>
+                  </li>
+                ))}
               </ul>
             </FilterSection>
           )}
@@ -268,14 +267,6 @@ export function ShopView({ products: all, categories, category, search }: Catalo
       </section>
     </div>
   );
-}
-
-/** Page numbers to show: the first, the last and two either side of the current page. */
-function pageList(page: number, pageCount: number): (number | "gap")[] {
-  const shown = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pageCount])]
-    .filter((n) => n >= 1 && n <= pageCount)
-    .sort((a, b) => a - b);
-  return shown.flatMap((n, i) => (i > 0 && n - shown[i - 1] > 1 ? ["gap" as const, n] : [n]));
 }
 
 /**

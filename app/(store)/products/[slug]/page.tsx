@@ -6,12 +6,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ProductGrid } from "@/components/store/product-card";
+import { conditionLabel } from "@/lib/conditions";
 import { getCatalogIndex, getProductBySlug, getRelatedProducts } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
 import { site, whatsappLink } from "@/lib/site";
 import { productJsonLd } from "@/lib/structured-data";
 import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
+import { ShareButton } from "./share-button";
 import { isInStock, tracksStock } from "@/lib/stock";
 import { SpecsTable } from "@/components/store/specs-table";
 
@@ -95,15 +97,18 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[slug]">, "p
             <p className="font-display text-3xl font-bold">{formatPrice(product.price)}</p>
             {onSale && <p className="text-lg text-zinc-400 line-through">{formatPrice(product.compare_at_price)}</p>}
             {product.condition !== "new" && (
-              <span className="rounded-md bg-ink-900 px-2 py-1 text-xs font-medium capitalize text-white">{product.condition}</span>
+              <span className="rounded-md bg-ink-900 px-2 py-1 text-xs font-medium text-white">{conditionLabel(product.condition)}</span>
             )}
           </div>
 
-          <p className={`mt-3 text-sm font-medium ${isInStock(product) ? "text-green-700" : "text-red-600"}`}>
-            {!tracksStock(product) || product.stock > 5 ? "In stock" : product.stock > 0 ? `Only ${product.stock} left` : "Out of stock"}
-          </p>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <p className={`text-sm font-medium ${isInStock(product) ? "text-green-700" : "text-red-600"}`}>
+              {!tracksStock(product) || product.stock > 5 ? "In stock" : product.stock > 0 ? `Only ${product.stock} left` : "Out of stock"}
+            </p>
+            <ShareButton name={product.name} slug={product.slug} />
+          </div>
 
-          <div className="mt-6">
+          <div className="mt-5">
             <Purchase product={product} askLink={ask} />
           </div>
 
@@ -112,13 +117,6 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[slug]">, "p
             <li className="flex items-center gap-2"><PackageCheck className="h-4 w-4 text-brand-500" /> Checked before shipping</li>
             <li className="flex items-center gap-2"><Wrench className="h-4 w-4 text-brand-500" /> In-store support</li>
           </ul>
-
-          {product.description && (
-            <div className="mt-8">
-              <h2 className="font-display text-lg font-semibold">Description</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-zinc-700">{product.description}</p>
-            </div>
-          )}
 
           {product.specs?.length > 0 && (
             <div className="mt-8">
@@ -129,6 +127,8 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[slug]">, "p
         </div>
       </div>
 
+      {product.description && <Description text={product.description} />}
+
       {related.length > 0 && (
         <section className="mt-16">
           <h2 className="font-display text-2xl font-bold tracking-tight">You may also like</h2>
@@ -138,6 +138,23 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[slug]">, "p
         </section>
       )}
     </>
+  );
+}
+
+/** Full width below the photos; long text flows into two columns on desktop. */
+function Description({ text }: { text: string }) {
+  // One paragraph per blank-line block, so a "Label / value" pair isn't split between columns.
+  const blocks = text.trim().split(/\r?\n\s*\r?\n/);
+  const long = text.length > 600 || text.split("\n").length > 12;
+  return (
+    <section className="mt-10 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-8">
+      <h2 className="font-display text-lg font-semibold">Description</h2>
+      <div className={`mt-4 text-sm leading-relaxed text-zinc-700 ${long ? "gap-12 lg:columns-2" : "max-w-3xl"}`}>
+        {blocks.map((block, i) => (
+          <p key={i} className="mb-4 whitespace-pre-line last:mb-0">{block}</p>
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { toggleProduct } from "@/app/admin/actions";
-import { Card, EmptyState, PageHeader } from "@/components/admin/ui";
+import { Card, EmptyState, PageHeader, Pagination } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/admin";
 import { formatPrice } from "@/lib/format";
+import { productListParams, productListQuery } from "@/lib/pagination";
 import type { Product } from "@/lib/types";
 import { tracksStock } from "@/lib/stock";
 
@@ -15,21 +17,43 @@ export const metadata: Metadata = { title: "Products" };
 // Admin data is per request for the signed-in owner.
 export const instant = false;
 
+const PAGE_SIZE = 25;
+
+type ListedProduct = Pick<
+  Product,
+  "id" | "name" | "brand" | "price" | "stock" | "track_stock" | "images" | "featured" | "active" | "category"
+>;
+
 export default async function ProductsPage({ searchParams }: PageProps<"/admin/products">) {
   const { supabase } = await requireAdmin();
-  const { q: rawQ } = await searchParams;
-  const q = (Array.isArray(rawQ) ? rawQ[0] : rawQ)?.replace(/[,()*%\\:"']/g, " ").trim() ?? "";
+  const { q, page } = productListParams(await searchParams);
+  const match = q ? `name.ilike.*${q}*,brand.ilike.*${q}*` : null;
 
-  let query = supabase.from("products").select("*, category:categories(name, slug)").order("created_at", { ascending: false }).limit(300);
-  if (q) query = query.or(`name.ilike.*${q}*,brand.ilike.*${q}*`);
-  const { data } = await query;
-  const products = (data ?? []) as Product[];
+  let query = supabase
+    .from("products")
+    .select("id, name, brand, price, stock, track_stock, images, featured, active, category:categories(name, slug)", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .order("id") // products added at the same moment keep one order, so none repeats or goes missing between pages
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  if (match) query = query.or(match);
+  const { data, count } = await query;
+  const products = (data ?? []) as unknown as ListedProduct[];
+
+  // Past the end (an old link, or the last product on the page was deleted): go to the last page there is.
+  if (page > 1 && products.length === 0) {
+    let all = supabase.from("products").select("id", { count: "exact", head: true });
+    if (match) all = all.or(match);
+    const last = Math.max(1, Math.ceil(((await all).count ?? 0) / PAGE_SIZE));
+    redirect(`/admin/products${productListQuery({ q, page: Math.min(last, page - 1) })}`);
+  }
+  const total = count ?? products.length;
+  const here = productListQuery({ q, page });
 
   return (
     <>
       <PageHeader
         title="Products"
-        description={`${products.length} ${products.length === 1 ? "product" : "products"}${q ? ` matching “${q}”` : ""}`}
+        description={`${total} ${total === 1 ? "product" : "products"}${q ? ` matching “${q}”` : ""}`}
         action={
           <Link href="/admin/products/new" className="btn-primary">
             <Plus className="h-4 w-4" /> Add product
@@ -64,7 +88,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                 {products.map((p) => (
                   <tr key={p.id} className={`hover:bg-zinc-50 ${p.active ? "" : "opacity-60"}`}>
                     <td className="px-5 py-3">
-                      <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3">
+                      <Link href={`/admin/products/${p.id}${here}`} className="flex items-center gap-3">
                         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
                           {p.images[0] && <Image src={p.images[0]} alt="" fill sizes="40px" className="object-contain" />}
                         </div>
@@ -100,6 +124,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
           </div>
         )}
       </Card>
+      <Pagination page={page} pageSize={PAGE_SIZE} total={total} href={(n) => `/admin/products${productListQuery({ q, page: n })}`} />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { categoryPath, categoryTree } from "@/lib/categories";
+import { conditionLabel } from "@/lib/conditions";
 import { getCatalogIndex } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
 import { absoluteUrl, site, whatsappLink } from "@/lib/site";
@@ -58,7 +59,7 @@ export async function GET() {
       const facts = [
         [p.brand, p.category?.name].filter(Boolean).join(", "),
         `${formatPrice(p.price)}${was}`,
-        p.condition !== "new" ? p.condition : null,
+        p.condition !== "new" ? conditionLabel(p.condition) : null,
         isInStock(p) ? "in stock" : "out of stock",
       ]
         .filter(Boolean)

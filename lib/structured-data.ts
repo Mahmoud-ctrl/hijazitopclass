@@ -57,7 +57,8 @@ export function storeJsonLd() {
   };
 }
 
-const CONDITION: Record<Product["condition"], string> = {
+/** The ones search engines know. A custom condition is left out rather than guessed. */
+const CONDITION: Record<string, string> = {
   new: "https://schema.org/NewCondition",
   used: "https://schema.org/UsedCondition",
   refurbished: "https://schema.org/RefurbishedCondition",
@@ -88,7 +89,7 @@ export function productJsonLd(p: Product) {
           price: Number(p.price).toFixed(2),
           priceCurrency: site.currency,
           availability: isInStock(p) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-          itemCondition: CONDITION[p.condition],
+          ...(Object.hasOwn(CONDITION, p.condition) ? { itemCondition: CONDITION[p.condition] } : {}),
           seller: { "@id": storeId },
           acceptedPaymentMethod: "https://schema.org/Cash",
           areaServed: { "@type": "Country", name: "Lebanon" },

@@ -69,7 +69,7 @@ create table if not exists public.products (
   compare_at_price numeric(12, 2) check (compare_at_price is null or compare_at_price >= 0),
   stock int not null default 0 check (stock >= 0),
   track_stock boolean not null default true,  -- false: stock isn't counted, always available
-  condition text not null default 'new' check (condition in ('new', 'used', 'refurbished')),
+  condition text not null default 'new',       -- new, used, refurbished, or a name typed in Admin
   specs jsonb not null default '[]'::jsonb,   -- [{ "label": "CPU", "value": "Intel i7-13700H" }, ...]
   images text[] not null default '{}',         -- public Storage URLs
   featured boolean not null default false,
@@ -77,6 +77,12 @@ create table if not exists public.products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Databases made before custom conditions only allowed the three built-in ones.
+alter table public.products drop constraint if exists products_condition_check;
+alter table public.products drop constraint if exists products_condition_format;
+alter table public.products add constraint products_condition_format
+  check (condition = btrim(condition) and char_length(condition) between 1 and 30 and position(',' in condition) = 0);
 
 create index if not exists products_category_idx on public.products (category_id);
 create index if not exists products_active_idx on public.products (active);

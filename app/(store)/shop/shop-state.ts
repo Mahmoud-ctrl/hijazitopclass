@@ -1,4 +1,5 @@
 import { categoryPath, categoryTree, categoryWithChildren } from "@/lib/categories";
+import { conditionLabel, sortConditions } from "@/lib/conditions";
 import type { ProductSort } from "@/lib/data";
 import { discount, formatPrice as money } from "@/lib/format";
 import { matchesSearch, searchNeedle } from "@/lib/search";
@@ -11,8 +12,6 @@ import type { Category, Product } from "@/lib/types";
  */
 
 export const SORTS: ProductSort[] = ["newest", "price-asc", "price-desc", "name"];
-
-export const CONDITIONS: Record<Product["condition"], string> = { new: "New", refurbished: "Refurbished", used: "Used" };
 
 /** Products per page: divides evenly into the 2, 3 and 4 column grids. */
 export const PAGE_SIZE = 24;
@@ -111,7 +110,7 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
   const min = price(params.get("min"));
   const max = price(params.get("max"));
   const brands = list(params.get("brand"));
-  const conds = list(params.get("cond")).filter((c): c is Product["condition"] => Object.hasOwn(CONDITIONS, c));
+  const conds = list(params.get("cond"));
   const onSale = params.get("sale") === "1";
 
   const tests = {
@@ -161,13 +160,14 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
       ? [{ label: priceLabel(min, max), href: href({ min: undefined, max: undefined }) }]
       : []),
     ...brands.map((b) => ({ label: b, href: href({ brand: toggle(brands, b) }) })),
-    ...conds.map((c) => ({ label: CONDITIONS[c], href: href({ cond: toggle(conds, c) }) })),
+    ...conds.map((c) => ({ label: conditionLabel(c), href: href({ cond: toggle(conds, c) }) })),
     ...(onSale ? [{ label: "On sale", href: href({ sale: undefined }) }] : []),
     ...(inStock ? [{ label: "In stock", href: href({ stock: undefined }) }] : []),
   ];
   const clearAll = href({ min: undefined, max: undefined, brand: undefined, cond: undefined, sale: undefined, stock: undefined });
 
   const brandOptions = Object.keys(brandCounts).sort(byName);
+  const conditionOptions = sortConditions([...Object.keys(condCounts), ...conds]);
   const showCondition = Object.keys(condCounts).length > 1 || conds.length > 0;
   const bands = PRICE_BANDS.map((b) => ({
     ...b,
@@ -193,6 +193,7 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
     saleCount,
     brandOptions,
     showCondition,
+    conditionOptions,
     bands,
     active,
     clearAll,

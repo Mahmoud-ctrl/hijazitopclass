@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { conditionLabel } from "@/lib/conditions";
 import { discount, formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { AddToCart } from "./add-to-cart";
@@ -21,10 +22,12 @@ export function ProductCard({ product, priority }: { product: Product; priority?
             sizes="(min-width: 1280px) 280px, (min-width: 768px) 30vw, 50vw"
           />
         </div>
-        <div className="absolute left-2.5 top-2.5 flex flex-col items-start gap-1">
+        <div className="absolute inset-x-2.5 top-2.5 flex flex-col items-start gap-1">
           {off > 0 && <span className="rounded-full bg-brand-400 px-2.5 py-1 text-[11px] font-extrabold text-ink-950">-{off}%</span>}
           {product.condition !== "new" && (
-            <span className="rounded-full bg-ink-950 px-2.5 py-1 text-[11px] font-bold capitalize text-white">{product.condition}</span>
+            <span className="max-w-full truncate rounded-full bg-ink-950 px-2.5 py-1 text-[11px] font-bold text-white">
+              {conditionLabel(product.condition)}
+            </span>
           )}
         </div>
         {soldOut && (

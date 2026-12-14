@@ -4,6 +4,7 @@ import Image from "next/image";
 import { startTransition, useActionState, useRef, useState } from "react";
 import { saveProduct, type FormState } from "@/app/admin/actions";
 import { categoryTree } from "@/lib/categories";
+import { conditionLabel, MAX_CONDITION_LENGTH } from "@/lib/conditions";
 import { compressImage } from "@/lib/compress-image";
 import { formatSpecs, MAX_SPEC_ROWS, parseSpecs } from "@/lib/specs";
 import { SpecsTable } from "@/components/store/specs-table";
@@ -11,10 +12,24 @@ import type { Category, Product } from "@/lib/types";
 import { uploadPhoto } from "@/lib/upload-photo";
 import { Card } from "./ui";
 
+/** Dropdown choice that shows a box to type another condition. Never saved. */
+const NEW_CONDITION = "+new";
 const MAX_IMAGES = 10;
 const MAX_BYTES = 5 * 1024 * 1024;
 
-export function ProductForm({ product, categories }: { product?: Product; categories: Category[] }) {
+export function ProductForm({
+  product,
+  categories,
+  conditions,
+  listQuery = "",
+}: {
+  product?: Product;
+  categories: Category[];
+  /** Built-in conditions and the custom ones in use. */
+  conditions: string[];
+  /** Page and search of the products list to return to after saving. */
+  listQuery?: string;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProduct, null);
   const [images, setImages] = useState<string[]>(product?.images ?? []);
   const [uploading, setUploading] = useState(false);
@@ -22,6 +37,8 @@ export function ProductForm({ product, categories }: { product?: Product; catego
   const fileInput = useRef<HTMLInputElement>(null);
   const [categoryId, setCategoryId] = useState(product?.category_id ?? "");
   const [typedBrand, setTypedBrand] = useState(product?.brand ?? "");
+  const [condition, setCondition] = useState(product?.condition ?? "new");
+  const addingCondition = condition === NEW_CONDITION;
   const [trackStock, setTrackStock] = useState(product?.track_stock ?? true);
 
   // A subcategory of a "subcategories are brands" category (Laptops -> HP) sets the brand.
@@ -73,6 +90,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
       className="grid gap-6 lg:grid-cols-3"
     >
       {product && <input type="hidden" name="id" value={product.id} />}
+      <input type="hidden" name="list_query" value={listQuery} />
       <input type="hidden" name="images" value={JSON.stringify(images)} />
 
       <div className="space-y-6 lg:col-span-2">
@@ -234,12 +252,25 @@ export function ProductForm({ product, categories }: { product?: Product; catego
             </select>
           </Field>
           <Field label="Condition">
-            <select name="condition" defaultValue={product?.condition ?? "new"} className="input">
-              <option value="new">New</option>
-              <option value="refurbished">Refurbished</option>
-              <option value="used">Used</option>
+            <select
+              name={addingCondition ? undefined : "condition"}
+              value={condition}
+              onChange={(e) => setCondition(e.target.value)}
+              className="input"
+            >
+              {conditions.map((c) => (
+                <option key={c} value={c}>
+                  {conditionLabel(c)}
+                </option>
+              ))}
+              <option value={NEW_CONDITION}>+ Add new condition…</option>
             </select>
           </Field>
+          {addingCondition && (
+            <Field label="New condition" required hint="Shown on the product and in the shop filter. It stays in this list while a product uses it.">
+              <input name="condition" required autoFocus maxLength={MAX_CONDITION_LENGTH} className="input" placeholder="e.g. Open box" />
+            </Field>
+          )}
           <Checkbox name="active" label="Visible in store" defaultChecked={product?.active ?? true} />
           <Checkbox name="featured" label="Featured on home page" defaultChecked={product?.featured ?? false} />
         </Card>

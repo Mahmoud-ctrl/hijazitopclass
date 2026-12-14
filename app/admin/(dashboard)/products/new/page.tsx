@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductForm } from "@/components/admin/product-form";
 import { PageHeader } from "@/components/admin/ui";
-import { requireAdmin } from "@/lib/admin";
+import { getConditions, requireAdmin } from "@/lib/admin";
 import type { Category } from "@/lib/types";
 
 export const metadata: Metadata = { title: "New product" };
@@ -13,7 +13,10 @@ export const instant = false;
 
 export default async function NewProductPage() {
   const { supabase } = await requireAdmin();
-  const { data } = await supabase.from("categories").select("*").order("sort_order");
+  const [{ data }, conditions] = await Promise.all([
+    supabase.from("categories").select("*").order("sort_order"),
+    getConditions(supabase),
+  ]);
 
   return (
     <>
@@ -21,7 +24,7 @@ export default async function NewProductPage() {
         <ArrowLeft className="h-4 w-4" /> Products
       </Link>
       <PageHeader title="New product" />
-      <ProductForm categories={(data ?? []) as Category[]} />
+      <ProductForm categories={(data ?? []) as Category[]} conditions={conditions} />
     </>
   );
 }

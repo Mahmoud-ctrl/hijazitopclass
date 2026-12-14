@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
+import { BUILT_IN_CONDITIONS, sortConditions } from "./conditions";
 import { isSupabaseConfigured } from "./supabase/env";
 import { serverClient } from "./supabase/server";
 
@@ -29,4 +30,13 @@ export async function requireAdmin() {
   if (!session) redirect("/admin/login");
   if (!session.isAdmin) redirect("/admin/login?error=not-admin");
   return session;
+}
+
+/** The conditions to offer in the product form: the built-in ones and any custom one a product uses. */
+export async function getConditions(supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"]) {
+  const { data } = await supabase
+    .from("products")
+    .select("condition")
+    .not("condition", "in", `(${BUILT_IN_CONDITIONS.join(",")})`);
+  return sortConditions([...BUILT_IN_CONDITIONS, ...(data ?? []).map((r: { condition: string }) => r.condition)]);
 }

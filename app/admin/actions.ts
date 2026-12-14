@@ -1,11 +1,13 @@
 "use server";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/admin";
+import { getConditions, requireAdmin } from "@/lib/admin";
+import { matchCondition, MAX_CONDITION_LENGTH } from "@/lib/conditions";
 import { slugify } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server";
 import { friendlyDbError } from "@/lib/errors";
+import { productListParams, productListQuery } from "@/lib/pagination";
 import { MAX_SPEC_ROWS, parseSpecs } from "@/lib/specs";
 import { isR2Configured, isStoredPhotoUrl, PHOTO_TYPES, publicPhotoUrl, signedUploadUrl } from "@/lib/r2";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/types";
@@ -91,6 +93,12 @@ function parseImages(raw: string): string[] {
   }
 }
 
+/** The products list, on the page and search the product was opened from. */
+function productListUrl(fd: FormData) {
+  const params = Object.fromEntries(new URLSearchParams(text(fd, "list_query")));
+  return `/admin/products${productListQuery(productListParams(params))}`;
+}
+
 export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
   const id = text(fd, "id");
@@ -101,7 +109,7 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   const trackStock = fd.get("track_stock") === "on";
   // Not counted: the quantity box is hidden, so stock stays 0 and nothing is entered.
   const stock = trackStock ? Math.floor(Number(text(fd, "stock") || 0)) : 0;
-  const condition = text(fd, "condition");
+  const condition = matchCondition(text(fd, "condition"), await getConditions(supabase));
   const categoryId = text(fd, "category_id");
 
   if (name.length < 2) return { error: "Name is required." };
@@ -109,6 +117,8 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   if (compare !== null && (!Number.isFinite(compare) || compare < 0)) return { error: "Enter a valid original price or leave it empty." };
   if (compare !== null && compare <= price)
     return { error: "The original price should be higher than the price, or leave it empty if there's no discount." };
+  if (!condition) return { error: "Pick a condition, or type a name for the new one." };
+  if (condition.length > MAX_CONDITION_LENGTH) return { error: `Keep the condition under ${MAX_CONDITION_LENGTH + 1} characters.` };
   if (!Number.isFinite(stock) || stock < 0) return { error: "Stock can't be negative." };
   const specs = parseSpecs(text(fd, "specs"));
   if (specs.length > MAX_SPEC_ROWS)
@@ -123,7 +133,7 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
     compare_at_price: compare,
     stock,
     track_stock: trackStock,
-    condition: ["new", "used", "refurbished"].includes(condition) ? condition : "new",
+    condition,
     specs,
     images: parseImages(text(fd, "images")),
     featured: fd.get("featured") === "on",
@@ -142,7 +152,7 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   if (error) return { error: friendlyDbError(error, "the product", "saveProduct") };
 
   updateTag("catalog");
-  redirect("/admin/products");
+  redirect(productListUrl(fd));
 }
 
 export async function deleteProduct(fd: FormData) {
@@ -151,7 +161,7 @@ export async function deleteProduct(fd: FormData) {
   if (!UUID.test(id)) return;
   await supabase.from("products").delete().eq("id", id);
   updateTag("catalog");
-  redirect("/admin/products");
+  redirect(productListUrl(fd));
 }
 
 export async function toggleProduct(fd: FormData) {

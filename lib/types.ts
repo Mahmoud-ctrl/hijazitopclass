@@ -26,7 +26,8 @@ export type Product = {
   stock: number;
   /** false = stock isn't counted for this product; it's always available. Missing before migration 005. */
   track_stock?: boolean;
-  condition: "new" | "used" | "refurbished";
+  /** "new", "used", "refurbished" or a custom name such as "Open box"; show it with conditionLabel(). */
+  condition: string;
   specs: Spec[];
   images: string[];
   featured: boolean;
