@@ -86,7 +86,7 @@ export function ShopView({ products: all, categories, category, search }: Catalo
           ))}
         </nav>
 
-        <FiltersToggle activeCount={active.length}>
+        <FiltersToggle activeCount={m.filterCount}>
           <FilterSection title="Price">
             <ul className="space-y-0.5">
               {m.bands.map((b) => (
@@ -188,7 +188,7 @@ export function ShopView({ products: all, categories, category, search }: Catalo
               {q && current ? ` matching “${q}”` : ""}
             </p>
           </div>
-          <SortSelect value={m.sort} onChange={(sort) => go(href({ sort: sort === "newest" ? undefined : sort }))} />
+          <SortSelect value={m.sort} searching={!!q} onChange={(sort) => go(href({ sort: sort === m.defaultSort ? undefined : sort }))} />
         </div>
 
         {active.length > 0 && (
@@ -246,7 +246,7 @@ export function ShopView({ products: all, categories, category, search }: Catalo
           ) : (
             <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center">
               <p className="font-semibold">No products found</p>
-              {active.length > 0 ? (
+              {m.filterCount > 0 ? (
                 <>
                   <p className="mt-1 text-sm text-zinc-500">No products match these filters.</p>
                   <button type="button" onClick={() => go(clearAll)} className="btn-dark mt-5">

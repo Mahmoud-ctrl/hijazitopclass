@@ -4,12 +4,12 @@ import { ArrowRight, Clock, Loader2, Search, TrendingUp, X } from "lucide-react"
 import Form from "next/form";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatPrice } from "@/lib/format";
-import { NO_SUGGESTIONS as EMPTY, suggest, type SearchIndex } from "@/lib/search";
+import { NO_SUGGESTIONS as EMPTY, queryWords, suggest, type SearchIndex } from "@/lib/search";
 import { CategoryIcon } from "./icons";
 
-const POPULAR = ["Gaming laptop", "RTX", "SSD", "Gaming monitor", "Mechanical keyboard", "Router"];
+const POPULAR = ["Gaming laptop", "RTX", "Gaming headset", "Gaming monitor", "Mechanical keyboard", "Router"];
 const RECENT_KEY = "tc-recent-searches";
 
 /**
@@ -51,15 +51,22 @@ function saveRecent(q: string) {
 
 const shopHref = (q: string) => `/shop?q=${encodeURIComponent(q)}`;
 
-/** Bold the part of `text` that matches the query. */
+/** Bold the start of every word in `text` that matches a word of the query. */
 function Highlight({ text, query }: { text: string; query: string }) {
-  const i = text.toLowerCase().indexOf(query.toLowerCase());
-  if (!query || i < 0) return <>{text}</>;
+  const words = queryWords(query);
   return (
     <>
-      {text.slice(0, i)}
-      <mark className="bg-transparent font-bold text-zinc-950">{text.slice(i, i + query.length)}</mark>
-      {text.slice(i + query.length)}
+      {text.split(/([\p{L}\p{N}]+)/u).map((part, i) => {
+        const n = Math.max(0, ...words.filter((w) => part.toLowerCase().startsWith(w)).map((w) => w.length));
+        return n ? (
+          <Fragment key={i}>
+            <mark className="bg-transparent font-bold text-zinc-950">{part.slice(0, n)}</mark>
+            {part.slice(n)}
+          </Fragment>
+        ) : (
+          part
+        );
+      })}
     </>
   );
 }
@@ -107,7 +114,7 @@ export function SearchBox({
     ? [
         ...shown.categories.map((c) => ({ key: `c-${c.slug}`, href: categoryPath(c.slug), label: c.name })),
         ...shown.products.map((p) => ({ key: `p-${p.slug}`, href: `/products/${p.slug}`, label: p.name })),
-        // Only a category matched (e.g. "memory"): text search would find nothing, so go to the category.
+        // Only a category matched (e.g. "memory", still empty): a search would find nothing, so go to the category.
         shown.total === 0 && shown.categories[0] && !loading
           ? { key: "all-cat", href: categoryPath(shown.categories[0].slug), label: shown.categories[0].name }
           : { key: "all", href: shopHref(query), label: query },
@@ -122,6 +129,7 @@ export function SearchBox({
 
   const go = (opt: Option) => {
     if (opt.key === "all" || opt.key.startsWith("s-")) saveRecent(opt.label);
+    if (opt.key.startsWith("s-")) setQ(opt.label); // show the search that's now on screen
     setOpen(false);
     setActive(-1);
     (document.activeElement as HTMLElement | null)?.blur();
@@ -274,6 +282,7 @@ export function SearchBox({
                   </span>
                   <span className="flex-1 truncate text-sm text-zinc-700">
                     <Highlight text={c.name} query={query} />
+                    {c.parent && <span className="text-zinc-400"> in {c.parent}</span>}
                   </span>
                   <ArrowRight className="h-4 w-4 text-zinc-300" />
                 </div>
@@ -307,7 +316,7 @@ export function SearchBox({
 
               {!loading && shown.products.length === 0 && shown.categories.length === 0 && (
                 <p className="px-3 py-6 text-center text-sm text-zinc-500">
-                  No matches for “{query}”. Try a brand or a part, like “RTX” or “SSD”.
+                  No matches for “{query}”. Try a brand or a part, like “RTX” or “mouse”.
                 </p>
               )}
 

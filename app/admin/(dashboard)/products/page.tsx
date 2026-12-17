@@ -27,7 +27,7 @@ type ListedProduct = Pick<
 export default async function ProductsPage({ searchParams }: PageProps<"/admin/products">) {
   const { supabase } = await requireAdmin();
   const { q, page } = productListParams(await searchParams);
-  const match = q ? `name.ilike.*${q}*,brand.ilike.*${q}*` : null;
+  const matches = await searchFilters(supabase, q);
 
   let query = supabase
     .from("products")
@@ -35,14 +35,14 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
     .order("created_at", { ascending: false })
     .order("id") // products added at the same moment keep one order, so none repeats or goes missing between pages
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (match) query = query.or(match);
+  for (const match of matches) query = query.or(match);
   const { data, count } = await query;
   const products = (data ?? []) as unknown as ListedProduct[];
 
   // Past the end (an old link, or the last product on the page was deleted): go to the last page there is.
   if (page > 1 && products.length === 0) {
     let all = supabase.from("products").select("id", { count: "exact", head: true });
-    if (match) all = all.or(match);
+    for (const match of matches) all = all.or(match);
     const last = Math.max(1, Math.ceil(((await all).count ?? 0) / PAGE_SIZE));
     redirect(`/admin/products${productListQuery({ q, page: Math.min(last, page - 1) })}`);
   }
@@ -63,7 +63,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
 
       <Form action="/admin/products" className="relative mb-4 max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-        <input name="q" defaultValue={q} placeholder="Search by name or brand" className="input pl-9" />
+        <input name="q" defaultValue={q} placeholder="Search by name, brand or category" className="input pl-9" />
       </Form>
 
       <Card className="overflow-hidden">
@@ -127,6 +127,25 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
       <Pagination page={page} pageSize={PAGE_SIZE} total={total} href={(n) => `/admin/products${productListQuery({ q, page: n })}`} />
     </>
   );
+}
+
+/**
+ * One filter per word typed, and a product has to pass them all: "hp laptop" is
+ * every product with "hp" and "laptop" in its name, brand or category (or the
+ * category above it).
+ */
+async function searchFilters(supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"], q: string) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+  if (!words.length) return [];
+
+  const { data } = await supabase.from("categories").select("id, name, parent_id");
+  const categories = data ?? [];
+  return words.map((typed) => {
+    const word = typed.length > 3 && /[^s]s$/.test(typed) ? typed.slice(0, -1) : typed; // laptops -> laptop
+    const named = categories.filter((c) => c.name.toLowerCase().includes(word)).map((c) => c.id);
+    const ids = categories.filter((c) => named.includes(c.id) || named.includes(c.parent_id)).map((c) => c.id);
+    return [`name.ilike.*${word}*`, `brand.ilike.*${word}*`, ...(ids.length ? [`category_id.in.(${ids.join(",")})`] : [])].join(",");
+  });
 }
 
 function ToggleButton({

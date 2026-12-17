@@ -2,7 +2,7 @@ import { categoryPath, categoryTree, categoryWithChildren } from "@/lib/categori
 import { conditionLabel, sortConditions } from "@/lib/conditions";
 import type { ProductSort } from "@/lib/data";
 import { discount, formatPrice as money } from "@/lib/format";
-import { matchesSearch, searchNeedle } from "@/lib/search";
+import { searchProducts } from "@/lib/search";
 import { isInStock } from "@/lib/stock";
 import type { Category, Product } from "@/lib/types";
 
@@ -10,6 +10,9 @@ import type { Category, Product } from "@/lib/types";
  * Everything /shop shows for a given query string, worked out from the full
  * catalog. Pure, so it runs the same in the prerender and in the browser.
  */
+
+/** "relevance" (best match first) only exists while searching, where it's the default. */
+export type ShopSort = ProductSort | "relevance";
 
 export const SORTS: ProductSort[] = ["newest", "price-asc", "price-desc", "name"];
 
@@ -57,11 +60,13 @@ function priceLabel(min: number | undefined, max: number | undefined) {
   return min !== undefined ? `${formatPrice(min)} & up` : `Up to ${formatPrice(max)}`;
 }
 
-function sortProducts(products: Product[], sort: ProductSort) {
-  const sorted = [...products]; // already newest first
+/** Products come newest first, or best match first when searching ("relevance"). */
+function sortProducts(products: Product[], sort: ShopSort) {
+  const sorted = [...products];
   if (sort === "price-asc") sorted.sort((a, b) => Number(a.price) - Number(b.price));
   else if (sort === "price-desc") sorted.sort((a, b) => Number(b.price) - Number(a.price));
   else if (sort === "name") sorted.sort((a, b) => byName(a.name, b.name));
+  else if (sort === "newest") sorted.sort((a, b) => b.created_at.localeCompare(a.created_at));
   return sorted;
 }
 
@@ -81,7 +86,8 @@ function withQuery(path: string, values: Patch) {
 export function shopState(all: Product[], categories: Category[], params: URLSearchParams, category?: string) {
   const q = params.get("q")?.trim() || undefined;
   const sortParam = params.get("sort") as ProductSort | null;
-  const sort: ProductSort = sortParam && SORTS.includes(sortParam) ? sortParam : "newest";
+  const defaultSort: ShopSort = q ? "relevance" : "newest";
+  const sort: ShopSort = sortParam && SORTS.includes(sortParam) ? sortParam : defaultSort;
   const inStock = params.get("stock") === "1";
 
   const tree = categoryTree(categories);
@@ -91,16 +97,15 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
 
   // A parent category shows its subcategories' products too. An unknown slug shows nothing.
   const categoryIds = current ? new Set(categoryWithChildren(categories, current.id)) : null;
-  const needle = q ? searchNeedle(q) : "";
+  const found = q ? searchProducts(all, categories, q) : all;
   const base =
     category && !current
       ? []
       : sortProducts(
-          all.filter(
+          found.filter(
             (p) =>
               (!categoryIds || (p.category_id !== null && categoryIds.has(p.category_id))) &&
-              (!inStock || isInStock(p)) &&
-              (!needle || matchesSearch(p, needle)),
+              (!inStock || isInStock(p)),
           ),
           sort,
         );
@@ -132,7 +137,7 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
 
   const state: Patch = {
     q,
-    sort: sort === "newest" ? undefined : sort,
+    sort: sort === defaultSort ? undefined : sort,
     min: min?.toString(),
     max: max?.toString(),
     brand: brands.join(",") || undefined,
@@ -156,6 +161,8 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
     normalizeList(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]).join(",") || undefined;
 
   const active: { label: string; href: string }[] = [
+    // The search stays on when switching category, so it needs a way out too.
+    ...(q ? [{ label: `“${q}”`, href: href({ q: undefined }) }] : []),
     ...(min !== undefined || max !== undefined
       ? [{ label: priceLabel(min, max), href: href({ min: undefined, max: undefined }) }]
       : []),
@@ -164,7 +171,9 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
     ...(onSale ? [{ label: "On sale", href: href({ sale: undefined }) }] : []),
     ...(inStock ? [{ label: "In stock", href: href({ stock: undefined }) }] : []),
   ];
-  const clearAll = href({ min: undefined, max: undefined, brand: undefined, cond: undefined, sale: undefined, stock: undefined });
+  /** Filters set in the sidebar: the search is listed in `active` too, but isn't one. */
+  const filterCount = active.length - (q ? 1 : 0);
+  const clearAll = href({ q: undefined, min: undefined, max: undefined, brand: undefined, cond: undefined, sale: undefined, stock: undefined });
 
   const brandOptions = Object.keys(brandCounts).sort(byName);
   const conditionOptions = sortConditions([...Object.keys(condCounts), ...conds]);
@@ -178,6 +187,7 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
   return {
     q,
     sort,
+    defaultSort,
     inStock,
     tree,
     current,
@@ -196,6 +206,7 @@ export function shopState(all: Product[], categories: Category[], params: URLSea
     conditionOptions,
     bands,
     active,
+    filterCount,
     clearAll,
     page,
     pageCount,
