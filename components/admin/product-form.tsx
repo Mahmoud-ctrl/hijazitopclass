@@ -45,7 +45,9 @@ export function ProductForm({
   const [price, setPrice] = useState(String(product?.price ?? ""));
   const [requiresDeposit, setRequiresDeposit] = useState(Boolean(product?.deposit_percent));
   const [depositPercent, setDepositPercent] = useState(product?.deposit_percent ?? DEFAULT_DEPOSIT_PERCENT);
-  const deposit = lineDeposit({ price: Number(price) || 0, percent: depositPercent });
+  const depositFor = (percent: number) => lineDeposit({ price: Number(price) || 0, percent });
+  const deposit = depositFor(depositPercent);
+  const depositLabel = (percent: number) => (depositFor(percent) > 0 ? `${percent}% (${formatPrice(depositFor(percent))})` : `${percent}% of the price`);
   // A percentage set some other way (e.g. in Supabase) stays available.
   const depositOptions = [...new Set([...DEPOSIT_OPTIONS, product?.deposit_percent ?? DEFAULT_DEPOSIT_PERCENT])].sort((a, b) => a - b);
 
@@ -269,7 +271,7 @@ export function ProductForm({
               >
                 {depositOptions.map((n) => (
                   <option key={n} value={n}>
-                    {n}% of the price
+                    {depositLabel(n)}
                   </option>
                 ))}
               </select>
