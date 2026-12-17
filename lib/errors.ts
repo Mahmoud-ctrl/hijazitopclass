@@ -7,6 +7,7 @@ type DbError = { message: string; code?: string };
 
 // A missing column means a setup step in Supabase hasn't been done yet.
 const MIGRATIONS: [RegExp, string][] = [
+  [/deposit/, "supabase/007-deposits.sql"],
   [/track_stock/, "supabase/005-optional-stock.sql"],
   [/children_are_brands/, "supabase/004-brand-subcategories.sql"],
   [/image_url/, "supabase/003-category-images.sql"],

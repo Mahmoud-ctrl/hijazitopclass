@@ -6,7 +6,7 @@ import { cart, useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 
 export function CartView() {
-  const { items, subtotal, count } = useCart();
+  const { items, subtotal, count, deposit } = useCart();
 
   if (items.length === 0) {
     return (
@@ -40,7 +40,10 @@ export function CartView() {
                 </Link>
                 <p className="shrink-0 font-semibold">{formatPrice(item.price * item.quantity)}</p>
               </div>
-              <p className="text-xs text-zinc-500">{formatPrice(item.price)} each</p>
+              <p className="text-xs text-zinc-500">
+                {formatPrice(item.price)} each
+                {item.depositPercent ? ` · ${item.depositPercent}% deposit before delivery` : ""}
+              </p>
               <div className="mt-auto flex items-center justify-between pt-2">
                 <div className="flex h-9 items-center rounded-lg border border-zinc-300">
                   <button type="button" aria-label="Decrease quantity" onClick={() => cart.setQuantity(item.id, item.quantity - 1)} className="flex h-full w-9 items-center justify-center text-zinc-600 hover:text-zinc-900">
@@ -81,6 +84,18 @@ export function CartView() {
             <dt>Total</dt>
             <dd>{formatPrice(subtotal)}</dd>
           </div>
+          {deposit > 0 && (
+            <>
+              <div className="flex justify-between">
+                <dt>Deposit before delivery</dt>
+                <dd className="font-semibold">{formatPrice(deposit)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-zinc-500">Cash on delivery</dt>
+                <dd>{formatPrice(subtotal - deposit)}</dd>
+              </div>
+            </>
+          )}
         </dl>
         <Link href="/checkout" className="btn-primary mt-6 w-full py-3">
           Checkout <ArrowRight className="h-4 w-4" />

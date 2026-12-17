@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ProductGrid } from "@/components/store/product-card";
 import { conditionLabel } from "@/lib/conditions";
 import { getCatalogIndex, getProductBySlug, getRelatedProducts } from "@/lib/data";
+import { needsDeposit } from "@/lib/deposit";
 import { formatPrice } from "@/lib/format";
 import { site, whatsappLink } from "@/lib/site";
 import { productJsonLd } from "@/lib/structured-data";
@@ -113,7 +114,7 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[slug]">, "p
           </div>
 
           <ul className="mt-8 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-zinc-700 sm:grid-cols-3">
-            <li className="flex items-center gap-2"><Truck className="h-4 w-4 text-brand-500" /> Cash on delivery</li>
+            <li className="flex items-center gap-2"><Truck className="h-4 w-4 text-brand-500" /> {needsDeposit(product) ? "Deposit, rest on delivery" : "Cash on delivery"}</li>
             <li className="flex items-center gap-2"><PackageCheck className="h-4 w-4 text-brand-500" /> Checked before shipping</li>
             <li className="flex items-center gap-2"><Wrench className="h-4 w-4 text-brand-500" /> In-store support</li>
           </ul>

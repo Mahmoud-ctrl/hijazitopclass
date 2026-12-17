@@ -21,7 +21,7 @@ const PAGE_SIZE = 25;
 
 type ListedProduct = Pick<
   Product,
-  "id" | "name" | "brand" | "price" | "stock" | "track_stock" | "images" | "featured" | "active" | "category"
+  "id" | "name" | "brand" | "price" | "stock" | "track_stock" | "deposit_percent" | "images" | "featured" | "active" | "category"
 >;
 
 export default async function ProductsPage({ searchParams }: PageProps<"/admin/products">) {
@@ -31,7 +31,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
 
   let query = supabase
     .from("products")
-    .select("id, name, brand, price, stock, track_stock, images, featured, active, category:categories(name, slug)", { count: "exact" })
+    .select("id, name, brand, price, stock, track_stock, deposit_percent, images, featured, active, category:categories(name, slug)", { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id") // products added at the same moment keep one order, so none repeats or goes missing between pages
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -99,7 +99,10 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                       </Link>
                     </td>
                     <td className="px-5 py-3 text-zinc-600">{p.category?.name ?? "—"}</td>
-                    <td className="whitespace-nowrap px-5 py-3 text-right font-medium">{formatPrice(p.price)}</td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right font-medium">
+                      {formatPrice(p.price)}
+                      {p.deposit_percent && <p className="text-xs font-normal text-zinc-500">{p.deposit_percent}% deposit</p>}
+                    </td>
                     {tracksStock(p) ? (
                       <td className={`px-5 py-3 text-right font-medium ${p.stock === 0 ? "text-red-600" : p.stock <= 3 ? "text-amber-600" : ""}`}>
                         {p.stock}

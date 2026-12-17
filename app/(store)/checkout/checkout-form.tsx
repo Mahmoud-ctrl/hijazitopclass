@@ -9,32 +9,40 @@ import { whatsappLink } from "@/lib/site";
 import { placeOrder, type CheckoutState } from "./actions";
 
 export function CheckoutForm() {
-  const { items, subtotal } = useCart();
+  const { items, subtotal, deposit } = useCart();
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrder, { status: "idle" });
   // Keep a copy of what was ordered so the confirmation can show it after the cart is cleared.
   const [ordered, setOrdered] = useState<CartItem[]>([]);
 
   useEffect(() => {
     if (state.status === "success") cart.clear();
+    if (state.status === "error" && state.current) cart.refresh(state.current);
   }, [state]);
 
   if (state.status === "success") {
     const lines = ordered.map((i) => `• ${i.quantity} × ${i.name}`).join("\n");
     const wa = whatsappLink(
-      `Hi Top Class! I just placed order ${orderNumber(state.orderNumber)} (${formatPrice(state.total)}).\n${lines}`,
+      `Hi Top Class! I just placed order ${orderNumber(state.orderNumber)} (${formatPrice(state.total)}).\n${lines}` +
+        (state.deposit > 0 ? `\nI'd like to arrange the ${formatPrice(state.deposit)} deposit.` : ""),
     );
     return (
       <div className="mt-8 rounded-2xl border border-zinc-200 bg-white p-10 text-center">
         <CheckCircle2 className="mx-auto h-12 w-12 text-green-600" />
-        <h2 className="mt-4 font-display text-2xl font-bold">Thank you! Your order is in.</h2>
+        <h2 className="mt-4 font-display text-2xl font-bold">
+          {state.deposit > 0 ? "Order received. Next step: your deposit" : "Thank you! Your order is in."}
+        </h2>
         <p className="mt-2 text-zinc-600">
           Order <span className="font-semibold text-zinc-900">{orderNumber(state.orderNumber)}</span>, total{" "}
-          <span className="font-semibold text-zinc-900">{formatPrice(state.total)}</span>. We&apos;ll call you shortly to confirm delivery.
+          <span className="font-semibold text-zinc-900">{formatPrice(state.total)}</span>.{" "}
+          {state.deposit > 0
+            ? "We'll start delivery once the deposit is paid. Message us to arrange it, or wait for our call."
+            : "We'll call you shortly to confirm delivery."}
         </p>
+        {state.deposit > 0 && <PaymentSplit deposit={state.deposit} total={state.total} className="mx-auto mt-6 max-w-xs text-left" />}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {wa && (
             <a href={wa} target="_blank" rel="noreferrer" className="btn-dark">
-              <WhatsAppIcon className="h-4 w-4" /> Send on WhatsApp
+              <WhatsAppIcon className="h-4 w-4" /> {state.deposit > 0 ? "Arrange deposit on WhatsApp" : "Send on WhatsApp"}
             </a>
           )}
           <Link href="/shop" className="btn-ghost">
@@ -83,8 +91,18 @@ export function CheckoutForm() {
           <textarea name="notes" rows={3} className="input mt-1" placeholder="Best time to call, landmarks…" />
         </label>
         <input type="hidden" name="items" value={payload} />
+        <input type="hidden" name="deposit" value={deposit} />
         <div className="rounded-xl bg-brand-50 p-4 text-sm text-brand-700">
-          <span className="font-semibold">Cash on delivery.</span> Pay when you receive your order.
+          {deposit > 0 ? (
+            <>
+              <span className="font-semibold">{formatPrice(deposit)} deposit before delivery.</span> Nothing to pay on this page: place the
+              order, then we&apos;ll arrange the deposit by phone or WhatsApp. You pay the rest in cash when it arrives.
+            </>
+          ) : (
+            <>
+              <span className="font-semibold">Cash on delivery.</span> Pay when you receive your order.
+            </>
+          )}
         </div>
       </div>
 
@@ -104,6 +122,7 @@ export function CheckoutForm() {
           <span>Total</span>
           <span>{formatPrice(subtotal)}</span>
         </div>
+        {deposit > 0 && <PaymentSplit deposit={deposit} total={subtotal} className="mt-3" />}
         {err && !err.fields && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{err.message}</p>}
         <button type="submit" disabled={pending} className="btn-primary mt-6 w-full py-3">
           {pending && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -111,6 +130,22 @@ export function CheckoutForm() {
         </button>
       </aside>
     </form>
+  );
+}
+
+/** What's paid before delivery and what's left to pay in cash. */
+function PaymentSplit({ deposit, total, className = "" }: { deposit: number; total: number; className?: string }) {
+  return (
+    <dl className={`space-y-2 text-sm ${className}`}>
+      <div className="flex justify-between gap-3">
+        <dt>Deposit before delivery</dt>
+        <dd className="font-semibold">{formatPrice(deposit)}</dd>
+      </div>
+      <div className="flex justify-between gap-3">
+        <dt className="text-zinc-500">Cash on delivery</dt>
+        <dd>{formatPrice(total - deposit)}</dd>
+      </div>
+    </dl>
   );
 }
 

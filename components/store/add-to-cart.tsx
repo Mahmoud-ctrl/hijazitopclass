@@ -6,7 +6,7 @@ import type { Product } from "@/lib/types";
 import { isInStock, maxQuantity } from "@/lib/stock";
 
 type Props = {
-  product: Pick<Product, "id" | "slug" | "name" | "price" | "images" | "stock" | "track_stock">;
+  product: Pick<Product, "id" | "slug" | "name" | "price" | "images" | "stock" | "track_stock" | "deposit_percent">;
   quantity?: number;
   compact?: boolean;
 };
@@ -24,6 +24,7 @@ export function AddToCart({ product, quantity = 1, compact }: Props) {
         price: Number(product.price),
         image: product.images?.[0] ?? null,
         stock: maxQuantity(product),
+        depositPercent: product.deposit_percent ?? null,
       },
       quantity,
     );

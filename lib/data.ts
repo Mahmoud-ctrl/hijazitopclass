@@ -24,7 +24,7 @@ const PRODUCT_FIELDS = "*, category:categories(name, slug)";
  * sheets are the bulk of a row and only the product page shows them.
  */
 const LIST_FIELDS =
-  "id, name, slug, brand, description, category_id, price, compare_at_price, stock, track_stock, condition, images, featured, active, created_at, updated_at, category:categories(name, slug)";
+  "id, name, slug, brand, description, category_id, price, compare_at_price, stock, track_stock, deposit_percent, condition, images, featured, active, created_at, updated_at, category:categories(name, slug)";
 
 /**
  * Every product gets at least one image. Order: photos uploaded in Admin, then

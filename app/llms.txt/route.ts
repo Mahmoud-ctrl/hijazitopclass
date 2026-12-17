@@ -18,7 +18,7 @@ export async function GET() {
   const text = [
     `# ${site.fullName}`,
     "",
-    `> ${site.tagline} ${site.description} Based in Lebanon, owned by ${site.owner}. Orders are paid cash on delivery across Lebanon. Prices are in ${site.currency}.`,
+    `> ${site.tagline} ${site.description} Based in Lebanon, owned by ${site.owner}. Orders are paid cash on delivery across Lebanon; some products need a deposit first. Prices are in ${site.currency}.`,
     "",
     "## Store",
     "",
@@ -35,7 +35,7 @@ export async function GET() {
     "## How to buy",
     "",
     `- Browse or search the catalog at ${absoluteUrl("/shop")} (search: ${absoluteUrl("/shop?q=rtx")}).`,
-    "- Add products to the cart and check out with a name, phone number and delivery address. Payment is cash on delivery.",
+    "- Add products to the cart and check out with a name, phone number and delivery address. Payment is cash on delivery. Products marked with a deposit need that part of the price paid before delivery, arranged by phone or WhatsApp.",
     "- Repairs (hardware and software), upgrades and custom PC builds are done in store.",
     "",
     "## Pages",
@@ -61,6 +61,7 @@ export async function GET() {
         `${formatPrice(p.price)}${was}`,
         p.condition !== "new" ? conditionLabel(p.condition) : null,
         isInStock(p) ? "in stock" : "out of stock",
+        p.deposit_percent ? `${p.deposit_percent}% deposit` : null,
       ]
         .filter(Boolean)
         .join(" · ");

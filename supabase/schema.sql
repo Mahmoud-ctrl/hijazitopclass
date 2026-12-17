@@ -69,6 +69,7 @@ create table if not exists public.products (
   compare_at_price numeric(12, 2) check (compare_at_price is null or compare_at_price >= 0),
   stock int not null default 0 check (stock >= 0),
   track_stock boolean not null default true,  -- false: stock isn't counted, always available
+  deposit_percent smallint,                    -- part of the price paid before delivery; null: no deposit
   condition text not null default 'new',       -- new, used, refurbished, or a name typed in Admin
   specs jsonb not null default '[]'::jsonb,   -- [{ "label": "CPU", "value": "Intel i7-13700H" }, ...]
   images text[] not null default '{}',         -- public Storage URLs
@@ -83,6 +84,10 @@ alter table public.products drop constraint if exists products_condition_check;
 alter table public.products drop constraint if exists products_condition_format;
 alter table public.products add constraint products_condition_format
   check (condition = btrim(condition) and char_length(condition) between 1 and 30 and position(',' in condition) = 0);
+
+alter table public.products add column if not exists deposit_percent smallint;
+alter table public.products drop constraint if exists products_deposit_percent_range;
+alter table public.products add constraint products_deposit_percent_range check (deposit_percent between 1 and 100);
 
 create index if not exists products_category_idx on public.products (category_id);
 create index if not exists products_active_idx on public.products (active);
@@ -114,9 +119,12 @@ create table if not exists public.orders (
     check (status in ('pending', 'confirmed', 'shipped', 'delivered', 'cancelled')),
   subtotal numeric(12, 2) not null default 0,
   total numeric(12, 2) not null default 0,
+  deposit numeric(12, 2) not null default 0,   -- due before delivery, as it was at time of order
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.orders add column if not exists deposit numeric(12, 2) not null default 0;
 
 create index if not exists orders_status_idx on public.orders (status);
 create index if not exists orders_created_idx on public.orders (created_at desc);
@@ -142,7 +150,9 @@ create index if not exists order_items_order_idx on public.order_items (order_id
 -- is checked and decremented in the same transaction.
 -- items: [{ "product_id": "<uuid>", "quantity": 2 }, ...]
 -- ---------------------------------------------------------------------
-create or replace function public.place_order(
+-- Dropped first: a function can't be given another result column in place.
+drop function if exists public.place_order(text, text, text, text, text, jsonb);
+create function public.place_order(
   p_customer_name text,
   p_phone text,
   p_city text,
@@ -150,7 +160,7 @@ create or replace function public.place_order(
   p_notes text,
   p_items jsonb
 )
-returns table (new_order_id uuid, new_order_number bigint, new_order_total numeric)
+returns table (new_order_id uuid, new_order_number bigint, new_order_total numeric, new_order_deposit numeric)
 language plpgsql
 security definer
 set search_path = public
@@ -159,6 +169,7 @@ declare
   v_order_id uuid;
   v_number bigint;
   v_subtotal numeric(12, 2) := 0;
+  v_deposit numeric(12, 2) := 0;
   v_item jsonb;
   v_qty int;
   v_product public.products%rowtype;
@@ -207,11 +218,12 @@ begin
     values (v_order_id, v_product.id, v_product.name, v_product.price, v_qty);
 
     v_subtotal := v_subtotal + v_product.price * v_qty;
+    v_deposit := v_deposit + round(v_product.price * v_qty * coalesce(v_product.deposit_percent, 0) / 100, 2);
   end loop;
 
-  update public.orders set subtotal = v_subtotal, total = v_subtotal where id = v_order_id;
+  update public.orders set subtotal = v_subtotal, total = v_subtotal, deposit = v_deposit where id = v_order_id;
 
-  return query select v_order_id, v_number, v_subtotal;
+  return query select v_order_id, v_number, v_subtotal, v_deposit;
 end;
 $$;
 

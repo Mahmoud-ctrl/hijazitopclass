@@ -5,6 +5,8 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { saveProduct, type FormState } from "@/app/admin/actions";
 import { categoryTree } from "@/lib/categories";
 import { conditionLabel, MAX_CONDITION_LENGTH } from "@/lib/conditions";
+import { DEFAULT_DEPOSIT_PERCENT, DEPOSIT_OPTIONS, lineDeposit, SUGGEST_DEPOSIT_FROM } from "@/lib/deposit";
+import { formatPrice } from "@/lib/format";
 import { compressImage } from "@/lib/compress-image";
 import { formatSpecs, MAX_SPEC_ROWS, parseSpecs } from "@/lib/specs";
 import { SpecsTable } from "@/components/store/specs-table";
@@ -40,6 +42,12 @@ export function ProductForm({
   const [condition, setCondition] = useState(product?.condition ?? "new");
   const addingCondition = condition === NEW_CONDITION;
   const [trackStock, setTrackStock] = useState(product?.track_stock ?? true);
+  const [price, setPrice] = useState(String(product?.price ?? ""));
+  const [requiresDeposit, setRequiresDeposit] = useState(Boolean(product?.deposit_percent));
+  const [depositPercent, setDepositPercent] = useState(product?.deposit_percent ?? DEFAULT_DEPOSIT_PERCENT);
+  const deposit = lineDeposit({ price: Number(price) || 0, percent: depositPercent });
+  // A percentage set some other way (e.g. in Supabase) stays available.
+  const depositOptions = [...new Set([...DEPOSIT_OPTIONS, product?.deposit_percent ?? DEFAULT_DEPOSIT_PERCENT])].sort((a, b) => a - b);
 
   // A subcategory of a "subcategories are brands" category (Laptops -> HP) sets the brand.
   const byId = new Map(categories.map((c) => [c.id, c]));
@@ -196,7 +204,7 @@ export function ProductForm({
         <Card className="space-y-4 p-5">
           <h2 className="font-semibold">Pricing &amp; stock</h2>
           <Field label="Price" required>
-            <input name="price" type="number" step="0.01" min="0" required defaultValue={product?.price} className="input" />
+            <input name="price" type="number" step="0.01" min="0" required value={price} onChange={(e) => setPrice(e.target.value)} className="input" />
           </Field>
           <Field
             label="Original price (before discount)"
@@ -224,6 +232,47 @@ export function ProductForm({
           {trackStock && (
             <Field label="Quantity in stock" required>
               <input name="stock" type="number" min="0" step="1" required defaultValue={product?.stock ?? 1} className="input" />
+            </Field>
+          )}
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="requires_deposit"
+              checked={requiresDeposit}
+              onChange={(e) => setRequiresDeposit(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded accent-brand-500"
+            />
+            <span>
+              <span className="font-medium text-zinc-700">Requires a deposit</span>
+              <span className="mt-0.5 block text-xs text-zinc-500">
+                {requiresDeposit
+                  ? "Customers see the deposit before ordering and pay the rest in cash on delivery."
+                  : "Customers pay the full price in cash on delivery."}
+              </span>
+              {!requiresDeposit && Number(price) >= SUGGEST_DEPOSIT_FROM && (
+                <span className="mt-1 block text-xs font-medium text-amber-700">
+                  This product is {formatPrice(SUGGEST_DEPOSIT_FROM)} or more. Should it need a deposit?
+                </span>
+              )}
+            </span>
+          </label>
+          {requiresDeposit && (
+            <Field
+              label="Deposit"
+              hint={deposit > 0 ? `${formatPrice(deposit)} before delivery, ${formatPrice(Number(price) - deposit)} on delivery.` : undefined}
+            >
+              <select
+                name="deposit_percent"
+                value={depositPercent}
+                onChange={(e) => setDepositPercent(Number(e.target.value))}
+                className="input"
+              >
+                {depositOptions.map((n) => (
+                  <option key={n} value={n}>
+                    {n}% of the price
+                  </option>
+                ))}
+              </select>
             </Field>
           )}
         </Card>

@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { totalDeposit } from "./deposit";
 
 export type CartItem = {
   id: string;
@@ -8,6 +9,8 @@ export type CartItem = {
   price: number;
   image: string | null;
   stock: number;
+  /** Missing in carts saved before deposits existed; checkout fills it in. */
+  depositPercent?: number | null;
   quantity: number;
 };
 
@@ -80,6 +83,12 @@ export const cart = {
     load();
     commit(items.filter((i) => i.id !== id));
   },
+  /** Current price and deposit from the store, for carts filled before they changed. */
+  refresh(current: Pick<CartItem, "id" | "price" | "depositPercent">[]) {
+    load();
+    const byId = new Map(current.map((c) => [c.id, c]));
+    commit(items.map((i) => ({ ...i, ...byId.get(i.id) })));
+  },
   clear() {
     commit([]);
   },
@@ -90,5 +99,6 @@ export function useCart() {
   const list = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const count = list.reduce((n, i) => n + i.quantity, 0);
   const subtotal = list.reduce((n, i) => n + i.price * i.quantity, 0);
-  return { items: list, count, subtotal };
+  const deposit = totalDeposit(list.map((i) => ({ price: i.price, percent: i.depositPercent, quantity: i.quantity })));
+  return { items: list, count, subtotal, deposit };
 }

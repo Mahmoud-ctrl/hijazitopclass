@@ -26,6 +26,8 @@ export type Product = {
   stock: number;
   /** false = stock isn't counted for this product; it's always available. Missing before migration 005. */
   track_stock?: boolean;
+  /** Part of the price paid before delivery; null = no deposit. Needs supabase/007-deposits.sql. */
+  deposit_percent?: number | null;
   /** "new", "used", "refurbished" or a custom name such as "Open box"; show it with conditionLabel(). */
   condition: string;
   specs: Spec[];
@@ -59,6 +61,8 @@ export type Order = {
   status: OrderStatus;
   subtotal: number;
   total: number;
+  /** Due before delivery; 0 when nothing in the order needs one. */
+  deposit: number;
   created_at: string;
   order_items?: OrderItem[];
 };

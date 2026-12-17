@@ -109,6 +109,7 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   const trackStock = fd.get("track_stock") === "on";
   // Not counted: the quantity box is hidden, so stock stays 0 and nothing is entered.
   const stock = trackStock ? Math.floor(Number(text(fd, "stock") || 0)) : 0;
+  const depositPercent = fd.get("requires_deposit") === "on" ? Number(text(fd, "deposit_percent")) : null;
   const condition = matchCondition(text(fd, "condition"), await getConditions(supabase));
   const categoryId = text(fd, "category_id");
 
@@ -120,6 +121,8 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   if (!condition) return { error: "Pick a condition, or type a name for the new one." };
   if (condition.length > MAX_CONDITION_LENGTH) return { error: `Keep the condition under ${MAX_CONDITION_LENGTH + 1} characters.` };
   if (!Number.isFinite(stock) || stock < 0) return { error: "Stock can't be negative." };
+  if (depositPercent !== null && !(Number.isInteger(depositPercent) && depositPercent >= 1 && depositPercent <= 100))
+    return { error: "Pick how much deposit this product needs, or turn the deposit off." };
   const specs = parseSpecs(text(fd, "specs"));
   if (specs.length > MAX_SPEC_ROWS)
     return { error: `That's ${specs.length} specification rows; the limit is ${MAX_SPEC_ROWS}. Group related lines under a heading, or remove some.` };
@@ -133,6 +136,7 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
     compare_at_price: compare,
     stock,
     track_stock: trackStock,
+    deposit_percent: depositPercent,
     condition,
     specs,
     images: parseImages(text(fd, "images")),

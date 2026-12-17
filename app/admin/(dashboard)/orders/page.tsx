@@ -22,7 +22,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
 
   return (
     <>
-      <PageHeader title="Orders" description="Customer orders placed on the website (cash on delivery)." />
+      <PageHeader title="Orders" description="Customer orders placed on the website (cash on delivery, some with a deposit first)." />
 
       <div className="mb-4 flex gap-2 overflow-x-auto">
         {[undefined, ...ORDER_STATUSES].map((s) => (
@@ -70,7 +70,12 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
                     <td className="whitespace-nowrap px-5 py-3 text-zinc-600">{o.phone}</td>
                     <td className="px-5 py-3 text-zinc-600">{o.order_items.reduce((n, i) => n + i.quantity, 0)}</td>
                     <td className="whitespace-nowrap px-5 py-3 text-zinc-600">{formatDate(o.created_at)}</td>
-                    <td className="px-5 py-3"><StatusBadge status={o.status} /></td>
+                    <td className="px-5 py-3">
+                      <StatusBadge status={o.status} />
+                      {o.status === "pending" && Number(o.deposit) > 0 && (
+                        <p className="mt-1 whitespace-nowrap text-xs font-medium text-amber-700">Deposit needed: {formatPrice(o.deposit)}</p>
+                      )}
+                    </td>
                     <td className="px-5 py-3 text-right font-semibold">{formatPrice(o.total)}</td>
                   </tr>
                 ))}

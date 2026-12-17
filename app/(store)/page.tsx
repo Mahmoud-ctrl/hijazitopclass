@@ -33,7 +33,7 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const HERO_STYLE: "slider" | "classic" = "slider";
 
 const PERKS = [
-  { icon: Truck, title: "Cash on delivery", text: "Pay when it arrives" },
+  { icon: Truck, title: "Cash on delivery", text: "Some items need a deposit" },
   { icon: BadgeCheck, title: "Checked & tested", text: "Before it leaves the shop" },
   { icon: Wrench, title: "Repairs in store", text: "Hardware and software" },
   { icon: Headset, title: "Real support", text: "Advice before and after you buy" },

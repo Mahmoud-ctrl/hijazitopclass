@@ -22,7 +22,12 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
   const order = data as Order;
   const items = order.order_items ?? [];
   const waNumber = order.phone.replace(/[^\d]/g, "");
-  const waText = encodeURIComponent(`Hello ${order.customer_name}, this is Top Class about your order ${orderNumber(order.number)}.`);
+  const deposit = Number(order.deposit ?? 0);
+  const awaitingDeposit = deposit > 0 && order.status === "pending";
+  const waText = encodeURIComponent(
+    `Hello ${order.customer_name}, this is Top Class about your order ${orderNumber(order.number)}.` +
+      (awaitingDeposit ? ` We need a ${formatPrice(deposit)} deposit before we start delivery.` : ""),
+  );
 
   return (
     <>
@@ -59,11 +64,28 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
             <span>Total</span>
             <span>{formatPrice(order.total)}</span>
           </div>
+          {deposit > 0 && (
+            <dl className="space-y-2 border-t border-zinc-100 px-5 py-4 text-sm">
+              <div className="flex justify-between">
+                <dt>Deposit before delivery</dt>
+                <dd className="font-semibold">{formatPrice(deposit)}</dd>
+              </div>
+              <div className="flex justify-between text-zinc-500">
+                <dt>Cash on delivery</dt>
+                <dd>{formatPrice(Number(order.total) - deposit)}</dd>
+              </div>
+            </dl>
+          )}
         </Card>
 
         <div className="space-y-6">
           <Card className="p-5">
             <h2 className="font-semibold">Update status</h2>
+            {awaitingDeposit && (
+              <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                Waiting for a {formatPrice(deposit)} deposit. Mark the order Confirmed once it&apos;s paid.
+              </p>
+            )}
             <p className="mt-1 text-xs text-zinc-500">Cancelling an order puts its items back in stock.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               {ORDER_STATUSES.map((s) => (

@@ -1,11 +1,19 @@
 "use server";
 import { updateTag } from "next/cache";
+import { totalDeposit } from "@/lib/deposit";
+import { formatPrice } from "@/lib/format";
 import { publicClient } from "@/lib/supabase/public";
 
 export type CheckoutState =
   | { status: "idle" }
-  | { status: "error"; message: string; fields?: Record<string, string> }
-  | { status: "success"; orderNumber: number; total: number };
+  | {
+      status: "error";
+      message: string;
+      fields?: Record<string, string>;
+      /** Today's prices and deposits, when the cart was showing old ones. */
+      current?: { id: string; price: number; depositPercent: number | null }[];
+    }
+  | { status: "success"; orderNumber: number; total: number; deposit: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,6 +44,29 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   const supabase = publicClient();
   if (!supabase) return { status: "error", message: "The store isn't connected to its database yet." };
 
+  // Nobody should find out about a deposit after ordering. A cart filled before one was
+  // set (or changed) shows the old terms, so update it and let the customer look again.
+  const { data: products } = await supabase
+    .from("products")
+    .select("id, price, deposit_percent, track_stock")
+    .in("id", items.map((i) => i.product_id));
+  const byId = new Map(products?.map((p) => [p.id as string, p]));
+  const deposit = totalDeposit(
+    items.map((i) => ({ price: byId.get(i.product_id)?.price ?? 0, percent: byId.get(i.product_id)?.deposit_percent, quantity: i.quantity })),
+  );
+  // A product hidden since it was added isn't in the list: place_order explains that one.
+  const allListed = items.every((i) => byId.has(i.product_id));
+  if (products && allListed && deposit !== Number(get("deposit") || 0)) {
+    return {
+      status: "error",
+      message:
+        deposit > 0
+          ? `This order needs a ${formatPrice(deposit)} deposit before delivery. Please check the updated details, then place it again.`
+          : "This order no longer needs a deposit. Please check the updated details, then place it again.",
+      current: products.map((p) => ({ id: p.id, price: Number(p.price), depositPercent: p.deposit_percent })),
+    };
+  }
+
   const { data, error } = await supabase.rpc("place_order", {
     p_customer_name: name,
     p_phone: phone,
@@ -57,11 +88,11 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   // Refresh the store only when a counted stock level changed. Clearing the
   // catalog regenerates every page and re-reads Supabase, so untracked items
   // (always available) skip it; place_order checks stock either way.
-  const { count } = await supabase
-    .from("products")
-    .select("id", { count: "exact", head: true })
-    .in("id", items.map((i) => i.product_id))
-    .eq("track_stock", true);
-  if (count !== 0) updateTag("catalog"); // stock changed (or the check failed: refresh to be safe)
-  return { status: "success", orderNumber: Number(row.new_order_number), total: Number(row.new_order_total) };
+  if (!products || products.some((p) => p.track_stock)) updateTag("catalog"); // stock changed (or the lookup failed: refresh to be safe)
+  return {
+    status: "success",
+    orderNumber: Number(row.new_order_number),
+    total: Number(row.new_order_total),
+    deposit: Number(row.new_order_deposit ?? 0),
+  };
 }
